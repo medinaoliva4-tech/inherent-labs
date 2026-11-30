@@ -1,0 +1,58 @@
+# Inherent OS para Mac: arma la app de escritorio (con el puente adentro) en una Mac de GitHub y la deja en Releases.
+# El .dmg es para instalarla; el .zip lo baja la app sola cuando se actualiza (ruta escritorio/descarga del OS).
+# En main queda como la última versión (el OS la ofrece con «Bajar Inherent OS para Mac»); en otra rama, como versión de prueba.
+# Si algo falla, el registro del armado queda en una versión de prueba «escritorio-registro-N» para poder leerlo.
+name: App de escritorio (Mac)
+
+on:
+  push:
+    branches: [main, 'escritorio-*']
+    paths:
+      - 'ceo-os/escritorio/**'
+      - 'ceo-os/public/laya/puente.py'
+      - 'ceo-os/public/laya/instalar.sh'
+      - '.github/workflows/escritorio.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  mac:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Armar la app (chip de Apple e Intel)
+        working-directory: ceo-os/escritorio
+        run: |
+          # El número de armado va adentro de la app (build.json): con el mismo semver, así sabe si hay uno más nuevo.
+          echo '{"n": ${{ github.run_number }}}' > build.json
+          npm ci --no-audit --no-fund 2>&1 | tee -a "$GITHUB_WORKSPACE/armado.log"
+          npx electron-builder --mac dmg zip --arm64 --x64 --publish never 2>&1 | tee -a "$GITHUB_WORKSPACE/armado.log"
+          ls -la dist | tee -a "$GITHUB_WORKSPACE/armado.log"
+
+      - name: Publicar en Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(node -p "require('./ceo-os/escritorio/package.json').version")
+          TAG="escritorio-v${VERSION}-${{ github.run_number }}"
+          if [ "${{ github.ref_name }}" = "main" ]; then TIPO="--latest"; else TIPO="--prerelease"; fi
+          gh release create "$TAG" ceo-os/escritorio/dist/Inherent-OS-arm64.dmg ceo-os/escritorio/dist/Inherent-OS-x64.dmg \
+            ceo-os/escritorio/dist/Inherent-OS-arm64.zip ceo-os/escritorio/dist/Inherent-OS-x64.zip \
+            --target "${{ github.sha }}" $TIPO \
+            --title "Inherent OS para Mac · ${VERSION} (${{ github.run_number }})" \
+            --notes "Baja Inherent-OS-arm64.dmg si tu Mac tiene chip de Apple (M1, M2, M3…) o Inherent-OS-x64.dmg si es Intel. Arrástrala a Aplicaciones. La primera vez macOS la bloquea porque no tiene firma de Apple: toca «Listo», ve a Ajustes del Sistema › Privacidad y seguridad › «Abrir de todos modos», y ábrela otra vez. Después se actualiza sola. Rama: ${{ github.ref_name }}."
+
+      - name: Si falla, dejar el registro
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "escritorio-registro-${{ github.run_number }}" armado.log --target "${{ github.sha }}" --prerelease \
+            --title "Registro del armado ${{ github.run_number }} (falló)" --notes "El armado de la app de Mac falló. Rama: ${{ github.ref_name }}." || true

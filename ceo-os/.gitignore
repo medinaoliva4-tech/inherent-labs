@@ -1,0 +1,9 @@
+node_modules
+.devdb
+api/_data
+.capturas/
+__pycache__/
+.env
+.env.*
+.vercel
+.DS_Store
