@@ -1,0 +1,41 @@
+# Proyecto de iPhone. Se genera con XcodeGen en GitHub Actions (.github/workflows/iphone.yml).
+name: InherentLabs
+options:
+  bundleIdPrefix: com.inherent
+  deploymentTarget:
+    iOS: "26.0"
+packages:
+  Compartido:
+    path: ..
+targets:
+  InherentLabs:
+    type: application
+    platform: iOS
+    sources: [App]
+    dependencies:
+      - package: Compartido
+        product: Interfaz
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.inherent.labs
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_VERSION: "5.0"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        MARKETING_VERSION: "0.3"
+        CURRENT_PROJECT_VERSION: "1"
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: Inherent labs
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        NSMicrophoneUsageDescription: Para hablarle al asistente.
+        # Servidor propio por Tailscale (la red ya va cifrada).
+        InherentServidor: http://vmi3719922.tail300811.ts.net:8081
+        NSAppTransportSecurity:
+          NSExceptionDomains:
+            ts.net:
+              NSIncludesSubdomains: true
+              NSExceptionAllowsInsecureHTTPLoads: true

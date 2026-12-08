@@ -1,0 +1,6 @@
+.build/
+InherentLabs.app/
+web/node_modules/
+.DS_Store
+motor/node_modules
+motor/pasarela/.venv

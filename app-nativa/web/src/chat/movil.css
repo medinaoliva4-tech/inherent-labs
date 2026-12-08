@@ -1,0 +1,80 @@
+/* Solo en el teléfono (html.movil). */
+html.movil, html.movil body { margin: 0; height: 100%; overflow: hidden; background: #121212; overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
+html.movil #raiz { height: 100dvh; }
+.m-app { display: flex; flex-direction: column; height: 100dvh; font-family: var(--fuente); color: var(--texto); }
+.m-barra { flex: none; display: flex; align-items: center; gap: 8px; padding: calc(env(safe-area-inset-top) + 6px) 8px 6px; border-bottom: 1px solid rgba(255,255,255,.07); }
+.m-barra button { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; color: var(--texto-2); }
+.m-barra button:active, .m-fila:active { background: rgba(255,255,255,.08); }
+.m-barra b { flex: 1; min-width: 0; text-align: center; font: 600 16px/1.3 var(--fuente); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.m-cuerpo { flex: 1; min-height: 0; position: relative; overflow: auto; }
+.m-cuerpo > * { height: 100%; }
+.m-velo { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 40; }
+.m-cajon { position: fixed; z-index: 41; top: 0; bottom: 0; left: 0; width: min(310px, 84vw); display: flex; flex-direction: column; gap: 2px; padding: calc(env(safe-area-inset-top) + 14px) 10px calc(env(safe-area-inset-bottom) + 10px); background: #1B1B1A; transform: translateX(-102%); transition: transform .32s cubic-bezier(.32,.72,0,1); visibility: hidden; transition-property: transform, visibility; }
+.m-cajon.abierto { transform: none; visibility: visible; }
+.m-marca { padding: 0 10px 12px; font: 500 24px/1 'Newsreader Variable', serif; } .m-marca span { font-family: var(--fuente); font-size: 19px; }
+.m-fila { display: flex; align-items: center; gap: 12px; flex: none; width: 100%; min-height: 44px; padding: 0 12px; border-radius: 12px; text-align: left; font: 500 15px/1.3 var(--fuente); color: var(--texto); }
+.m-fila > span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.m-fila.sel { background: var(--azul-suave); } .m-fila.nuevo { color: var(--azul-texto); }
+.m-titulo { padding: 14px 12px 4px; font: 600 11px/1 var(--fuente); letter-spacing: .06em; text-transform: uppercase; color: var(--texto-3); }
+.m-lista { flex: 1; min-height: 0; overflow-y: auto; }
+.m-lista .m-fila { font-weight: 400; }
+.m-vacio { padding: 6px 12px; font-size: 13px; color: var(--texto-3); }
+.m-cuenta { min-height: 56px; border-top: 1px solid rgba(255,255,255,.07); border-radius: 0; }
+.m-cuenta small { display: block; font-size: 12px; color: var(--texto-3); }
+.m-aviso { position: fixed; z-index: 15; left: 12px; right: 12px; top: calc(env(safe-area-inset-top) + 66px); display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 16px; background: #2A2A28; border: 1px solid rgba(255,255,255,.1); text-align: left; color: var(--texto); }
+.m-aviso > span:not(:first-child) { flex: 1; } .m-aviso > span:first-child { flex: none; } .m-aviso b { display: block; font: 600 14px/1.3 var(--fuente); } .m-aviso small { font-size: 12px; color: var(--texto-3); }
+.m-hoja .m-velo { z-index: 50; }
+.m-panel { position: fixed; z-index: 51; left: 0; right: 0; bottom: 0; max-height: 88dvh; overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 24px 22px calc(env(safe-area-inset-bottom) + 18px); border-radius: 24px 24px 0 0; background: #262624; text-align: center; }
+.m-panel h2 { margin: 0; font: 500 23px/1.2 'Newsreader Variable', serif; } .m-panel p { margin: 0; font-size: 14px; line-height: 1.45; color: var(--texto-2); }
+.m-panel input { width: 100%; box-sizing: border-box; height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,.14); background: #1B1B1A; color: var(--texto); font-size: 16px; }
+.m-boton { width: 100%; box-sizing: border-box; display: grid; place-items: center; min-height: 48px; border-radius: 14px; background: var(--azul); color: var(--sobre-azul); font: 600 15px/1 var(--fuente); text-decoration: none; }
+.m-boton:disabled { opacity: .4; }
+.m-cerrar { min-height: 44px; color: var(--texto-3); font: 500 14px var(--fuente); }
+.m-error { color: var(--rojo) !important; }
+
+/* El cuadro de escribir y sus menús: pensados para el pulgar. */
+html.movil textarea, html.movil input { font-size: 16px !important; }
+html.movil .compositor { max-width: 100%; }
+html.movil .compositor [title^='Dictar'], html.movil .compositor [title^='Voz'], html.movil .compositor [title^='Conversar'] { display: none; }
+html.movil .compositor .menu-flotante { position: fixed !important; left: 8px !important; right: 8px !important; bottom: calc(env(safe-area-inset-bottom) + 8px) !important; top: auto !important; width: auto !important; max-height: 70dvh !important; overflow-y: auto !important; z-index: 45; }
+html.movil .inicio { padding: 0 14px; box-sizing: border-box; }
+html.movil .inicio h1 { font-size: 28px; }
+html.movil .compositor .redondo.dictado, html.movil .compositor .redondo.voz { display: none !important; }
+html.movil .solo-mac, html.movil .sm-pie > .boton-texto, html.movil .sm-tarjetas button.apagada { display: none !important; }
+html.movil .sm-tarjetas { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+html.movil .barra-compositor { flex-wrap: nowrap; min-width: 0; }
+html.movil .debajo { min-width: 0; flex: 1; gap: 4px; }
+html.movil .compositor .pastilla:not(.modelo) span, html.movil .compositor .pastilla:not(.modelo) > svg:last-child { display: none; }
+html.movil .compositor .pastilla:not(.modelo) { padding: 0 8px; }
+html.movil .compositor .pastilla.modelo { min-width: 0; max-width: 100%; }
+html.movil .compositor .pastilla.modelo span:not(.logo) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html.movil .compositor .debajo .ancla:has(.pastilla.modelo) { min-width: 0; }
+html.movil .compositor .uso-boton .uso-num, html.movil .en-uso { display: none; }
+/* La barra de arriba ya ocupa su sitio: las páginas llenan lo que queda, no la ventana entera. */
+html.movil .chat, html.movil .pagina, html.movil .bib, html.movil .bo { height: 100% !important; }
+html.movil .migas { display: none; }
+html.movil .pagina { padding: 18px 14px 40px; box-sizing: border-box; }
+html.movil .pagina .solo-mac { display: none !important; }
+html.movil .bib { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); overflow-y: auto; }
+html.movil .bib > :first-child { max-height: 38dvh; overflow-y: auto; border-right: 0; border-bottom: 1px solid rgba(255,255,255,.08); }
+html.movil .columna.con-panel, html.movil .columna.con-previa { right: 0; }
+html.movil .previa-suelta, html.movil .panel { position: fixed; inset: 0; width: auto; z-index: 30; }
+html.movil .compositor .espacio { flex: 1 1 0; min-width: 0; }
+html.movil .pag-cabeza { flex-direction: column; align-items: stretch; gap: 12px; }
+html.movil .pag-cabeza .botones { flex-wrap: wrap; }
+html.movil .pag-cabeza .campo { flex: 1; min-width: 0; }
+html.movil .bib-importar { display: none; }
+
+/* Biblioteca del OS: carpetas de dos en dos y menos texto. */
+.movil .bo-carpetas { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.movil .bo-tarjeta { padding: 6px 2px; }
+.movil .bo-tarjeta b { font-size: 13.5px; }
+.movil .bo-tarjeta small { font-size: 11px; }
+.movil .bo-cabeza .espacio { display: none; }
+.movil .bo-cabeza p { display: none; }
+.movil .bo-buscar { height: 46px; margin-bottom: 16px; }
+.movil .bo-buscar span { display: none; }
+.movil .bo-buscar input { font-size: 16px; }
+.movil .bo-cabeza { gap: 10px; margin-bottom: 14px; }
+.movil .bo-cabeza > div:has(h1) { flex-basis: 100%; }
+.movil .bo-boton { height: 40px; }

@@ -1,0 +1,58 @@
+# Compila la app de iPhone sin firma (Sideloadly la firma con tu Apple ID al instalar)
+# y saca capturas en el simulador para revisarla antes de instalar.
+name: iPhone
+on:
+  push:
+    branches: [iphone]
+    paths: [app-nativa/**, .github/workflows/iphone.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: iphone
+  cancel-in-progress: true
+jobs:
+  compilar:
+    runs-on: macos-26
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: app-nativa/ios
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - run: xcodegen generate
+      - name: Compilar para el simulador
+        run: |
+          set -o pipefail
+          xcodebuild -project InherentLabs.xcodeproj -scheme InherentLabs -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO ARCHS=arm64 build \
+            | tee build.log | grep -E "error:|BUILD" || { grep -E "error|fatal" build.log | head -40; exit 1; }
+      - name: Capturas en el simulador
+        run: |
+          mkdir -p capturas
+          ID=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print([x["udid"] for k,v in sorted(d.items()) if "iOS-26" in k for x in v if "iPhone" in x["name"]][-1])')
+          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b
+          xcrun simctl install "$ID" build/Build/Products/Debug-iphonesimulator/InherentLabs.app
+          for E in r1 menu productos app ajustes; do
+            xcrun simctl terminate "$ID" com.inherent.labs 2>/dev/null || true
+            xcrun simctl launch "$ID" com.inherent.labs --escena $E --cuenta prueba
+            sleep 8
+            xcrun simctl io "$ID" screenshot capturas/$E.png
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: capturas
+          path: app-nativa/ios/capturas
+      - name: Compilar para el iPhone
+        run: |
+          set -o pipefail
+          xcodebuild -project InherentLabs.xcodeproj -scheme InherentLabs -sdk iphoneos -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build \
+            | tee device.log | grep -E "error:|BUILD" || { grep -E "error|fatal" device.log | head -40; exit 1; }
+          mkdir -p Payload && cp -R build/Build/Products/Release-iphoneos/InherentLabs.app Payload/
+          zip -qry InherentLabs.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: InherentLabs-iPhone
+          path: app-nativa/ios/InherentLabs.ipa

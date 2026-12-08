@@ -1,0 +1,20 @@
+{
+  "name": "inherent-labs-motor",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Motor local del Chat Interface: Claude Agent SDK por stdio JSON, historial SQLite, pasarela de modelos",
+  "scripts": {
+    "pruebas": "node pruebas/servidor.mjs && node pruebas/decidir.mjs && node pruebas/computador.mjs && node pruebas/proveedores.mjs",
+    "pruebas:reales": "node pruebas/e2e.mjs"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "0.3.335",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "diff": "9.0.0",
+    "zod": "4.6.7"
+  }
+}

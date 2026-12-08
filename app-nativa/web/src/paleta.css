@@ -1,0 +1,70 @@
+/* La paleta no pinta fondo: debajo el nativo pone Liquid Glass (clase menú) con su borde degradado. */
+.paleta {
+  position: fixed;
+  left: calc(50% + 109.5px);  /* centrada sobre la barra inferior (x 829,5 a 1440) */
+  bottom: 100px;
+  width: 620px;
+  margin-left: -310px;
+  max-height: min(460px, calc(100vh - 180px));
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radio-menu);
+  overflow: hidden;
+  transform-origin: 50% 100%;
+}
+.paleta [cmdk-root] { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+.entrada { flex: none; display: flex; align-items: center; gap: 12px; padding: 0 16px 0 20px; height: 56px; }
+.lupa { color: var(--texto-2); display: grid; }
+.entrada input {
+  flex: 1; background: none; border: 0; outline: 0; color: var(--texto);
+  font: 400 16px/1 var(--fuente); caret-color: var(--azul);
+}
+.entrada input::placeholder { color: var(--texto-3); }
+kbd {
+  font: 500 11px/1 var(--fuente); color: var(--texto-3); background: rgba(255,255,255,.07);
+  border-radius: 6px; padding: 4px 6px; margin: 0 2px;
+}
+.separador { flex: none; height: 1px; background: var(--linea-vidrio); margin: 0 12px; }
+[cmdk-list] { overflow: auto; padding: 6px 8px 8px; flex: 1; min-height: 0; scroll-padding: 8px; }
+[cmdk-list]::-webkit-scrollbar { width: 0; }
+[cmdk-group-heading] {
+  font: 600 11px/1 var(--fuente); letter-spacing: .06em; text-transform: uppercase; color: var(--texto-3);
+  padding: 12px 10px 6px;
+}
+.fila {
+  display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: 10px;
+  font: 500 14px/1 var(--fuente); color: var(--texto); cursor: default;
+  transition: background-color .12s ease;
+}
+.fila[data-selected='true'] { background: var(--azul); color: var(--sobre-azul); }
+.fila[data-selected='true'] .pista, .fila[data-selected='true'] .icono { color: rgba(255,255,255,.8); }
+.fila-hecha { color: var(--texto-3); text-decoration: line-through; }
+.icono { width: 18px; height: 18px; color: var(--texto-2); display: grid; place-items: center; flex: none; }
+.pista { margin-left: auto; font: 500 12px/1 var(--fuente); color: var(--texto-3); text-decoration: none; }
+.casilla {
+  width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid #73706b; display: grid; place-items: center;
+  font: 700 10px/1 var(--fuente); color: #fff; flex: none;
+}
+.casilla-hecha { background: var(--azul); border-color: var(--azul); }
+[cmdk-empty] { padding: 22px 12px; color: var(--texto-2); font: 500 13px/1.4 var(--fuente); }
+.pie {
+  flex: none; display: flex; justify-content: space-between; align-items: center; height: 36px; padding: 0 16px;
+  border-top: 1px solid var(--linea-vidrio); font: 500 12px/1 var(--fuente); color: var(--texto-3);
+}
+.pie number-flow-react { font-variant-numeric: tabular-nums; color: var(--texto-2); }
+
+/* Avisos (Sonner): mismo lenguaje que los popovers del diseño. */
+.aviso {
+  display: flex; align-items: center; gap: 12px; width: 356px; padding: 14px 16px;
+  background: rgba(52, 52, 49, 0.97); border: 1px solid rgba(255,255,255,.12); border-radius: 16px;
+  box-shadow: 0 18px 40px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.14);
+  font-family: var(--fuente); color: var(--texto);
+}
+.aviso::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--azul); flex: none; }
+.aviso [data-content] { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
+.aviso-titulo { font: 600 13px/1.2 var(--fuente); }
+.aviso-detalle { font: 500 12px/1.3 var(--fuente); color: var(--texto-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.aviso-accion {
+  background: none; border: 0; color: var(--azul-texto); font: 600 13px/1 var(--fuente); cursor: default; padding: 6px 4px;
+}
+.aviso-accion:hover { color: #8cc3ff; }
