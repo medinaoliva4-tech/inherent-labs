@@ -1,4 +1,4 @@
-# Compila la app de iPhone sin firma (Sideloadly la firma con tu Apple ID al instalar)
+# (reintento) # Compila la app de iPhone sin firma (Sideloadly la firma con tu Apple ID al instalar)
 # y saca capturas en el simulador para revisarla antes de instalar.
 name: iPhone
 on:
