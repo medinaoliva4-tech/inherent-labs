@@ -60,6 +60,19 @@ public struct Cascaron: View {
                 Color.black.opacity(0.35).ignoresSafeArea().onTapGesture { e.cerrarArriba() }.transition(.opacity)
                 HojaElemento(app: a, elemento: el).id(el.id).frame(maxWidth: .infinity, maxHeight: .infinity).padding(.leading, margen - 12).transition(Transicion.desde(.center, escala: 0.96))
             }
+            // Ficha de tarea o evento: panel a la derecha sin tapar la página (como el inspector de Linear).
+            if e.tareaAbierta != nil || e.eventoEditado != nil {
+                Group {
+                    if let id = e.tareaAbierta { FichaTarea(id: id).id(id) } else if let id = e.eventoEditado { FichaEvento(id: id).id(id) }
+                }
+                .frame(width: 380)
+                .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Tono.superficie.opacity(0.97)))
+                .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Color.white.opacity(0.12)))
+                .shadow(color: .black.opacity(0.5), radius: 30, y: 16)
+                .padding(12).padding(.top, 52)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
+                .transition(reducirMovimiento ? .opacity : .move(edge: .trailing).combined(with: .opacity))
+            }
             CapaWeb()
         }
         .frame(minWidth: 1000, minHeight: 560)
@@ -102,6 +115,8 @@ public struct Cascaron: View {
             VistaChat().padding(.leading, margen - 12).transition(.opacity)
         } else if e.pagina == .ajustes {
             VistaSuperficie(s: e.chat.ajustes).padding(.leading, margen - 12).transition(.opacity)
+        } else if e.pagina == .mensajes {
+            PaginaMensajes().padding(.leading, margen + 4).padding(.top, 48).padding(.bottom, e.dock.visible && e.dock.posicion != .derecha ? 96 : 12).padding(.trailing, e.dock.visible && e.dock.posicion == .derecha ? 84 : 0).transition(.opacity)
         } else if e.pagina == .biblioteca {
             VistaSuperficie(s: e.chat.biblioteca).padding(.leading, margen - 12).padding(.top, e.barraVisible ? 0 : 44).transition(.opacity)
         } else {
@@ -118,9 +133,20 @@ public struct Cascaron: View {
                 switch (e.workspace, e.pagina) {
                 case (.chat, _): Marcador(pagina: .chat)
                 case (_, .overview): Overview()
-                case (_, .tareas) where e.cuenta == .real: PaginaTareas()
+                case (_, .tareas): PaginaTareas()
+                case (_, .kanban): PaginaKanban()
+                case (_, .proyectos): PaginaProyectos()
+                case (_, .calendario): PaginaCalendario()
+                case (_, .timeTracker): PaginaTiempo()
                 case (_, .productos): PaginaProductos()
                 case (_, .departamentos): PaginaDepartamentos()
+                case (_, .mensajes): PaginaMensajes()
+                case (_, .agentes): PaginaAgentes()
+                case (_, .clientes): PaginaClientes()
+                case (_, .finanzas): PaginaFinanzas()
+                case (_, .ventas): PaginaVentas()
+                case (_, .team): PaginaTeam()
+                case (_, .overviewEmpresa), (_, .reportes): PaginaDireccion()
                 case (_, .app(let a)): PaginaApp(app: a)
                 default: Marcador(pagina: e.pagina)
                 }

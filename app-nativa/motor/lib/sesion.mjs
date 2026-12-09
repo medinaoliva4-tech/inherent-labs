@@ -18,6 +18,7 @@ import { recordar, rutaMemoria } from './memoria.mjs'
 import { binario, turnoCodex } from './cuentas.mjs'
 import { herramientas, NOMBRES, pedirModelo, PIDE_AGENTE, usar } from './directo.mjs'
 import { servidorEquipo, INSTRUCCIONES_EQUIPO } from './equipo.mjs'
+import { servidorEmpleado, promptEmpleado, promptSinHerramientas, ejecutarAcciones } from './empleados.mjs'
 import { anotarLimiteClaude, fuente } from './capacidad.mjs'
 import { Computador, NOMBRE_COMPUTADOR, delicada, motivo as motivoComputador } from './computador.mjs'
 
@@ -25,7 +26,8 @@ import { Computador, NOMBRE_COMPUTADOR, delicada, motivo as motivoComputador } f
 const SIN_SALDO = /\b402\b|credits? are depleted|insufficient.{0,20}(credit|quota|balance)|payment.?required/i
 export const neutro = (t) => SIN_SALDO.test(String(t ?? '')) ? 'esa cuenta no tiene créditos o saldo (revísalo en la página del proveedor)' : String(t ?? '').replace(/Claude( Code)?/g, 'el asistente').replace(/Anthropic/g, 'proveedor')
 
-const LIBRES = ['mcp__biblioteca__buscar', 'mcp__biblioteca__leer', 'mcp__web__buscar', 'mcp__equipo__delegar', 'mcp__equipo__capacidad']
+const LIBRES = ['mcp__biblioteca__buscar', 'mcp__biblioteca__leer', 'mcp__web__buscar', 'mcp__equipo__delegar', 'mcp__equipo__capacidad',
+  ...['empresa_estado', 'programar', 'rutinas', 'pausar_rutina', 'memoria', 'avisar', 'crear_tarea', 'segunda_opinion'].map((x) => `mcp__empleado__${x}`)]
 const mundoDe = (prov) => (prov === 'claude-cuenta' ? 'cc:' : prov === 'chatgpt-cuenta' ? 'cx:' : '')
 const LECTURA = ['Read', 'Glob', 'Grep', 'TodoWrite', 'TaskCreate', 'TaskUpdate', 'TaskList', 'AskUserQuestion']
 const ESCRITURA = ['Write', 'Edit', 'NotebookEdit']
@@ -48,6 +50,7 @@ export class Sesion {
     this.subagentes = new Map() // tool_use id → tipo
     this.vistas = new Set() // direcciones que salieron en búsquedas o escribió el usuario
     this.desatendida = false // tarea programada: nada que pida permiso se ejecuta
+    this.empleado = null // definición del empleado agéntico que lleva esta conversación
     this.terminal = new Terminal({
       carpeta: this.carpeta,
       alSalida: (id, texto) => this.emitir({ tipo: 'terminal.salida', id, texto }, false),
@@ -291,12 +294,16 @@ export class Sesion {
       const r = await turnoCodex({
         hilo, modelo: modelo === 'predeterminado' ? null : modelo, carpeta: this.carpeta, esfuerzo: this.esfuerzo, senal: abort.signal,
         texto: (hilo ? '' : this.previo()) + prompt, imagenes: (this.imagenes || []).map((a) => a.imagen),
-        instrucciones: this.instrucciones({ sinHerramientas: true }), escribe: this.modo === 'construir',
+        instrucciones: this.instrucciones({ sinHerramientas: true }) + (this.empleado && this.motor.contextos ? promptSinHerramientas(this.empleado, this.motor.contextos) : ''), escribe: this.modo === 'construir',
         alDelta: (id, d) => { estado.producido = true; textos.set(id, (textos.get(id) || '') + d); this.emitir({ tipo: 'delta', id, texto: d }, false) },
         alPensar: (id, d) => this.emitir({ tipo: 'pensando', id, texto: d }, false),
       })
       this.sdk = `cx:${r.hilo}`; this.punto = null; this.h.ponerPunto(this.id, this.sdk, null)
       for (const [id, texto] of textos) { this.emitir({ tipo: 'texto', id, texto, modelo: bonito(modelo) }); this.alTexto?.(texto) }
+      if (this.empleado && this.motor.contextos && this.motor.programadas) {
+        const hechas = await ejecutarAcciones([...textos.values()].join('\n'), { def: this.empleado, programadas: this.motor.programadas, contextos: this.motor.contextos, proveedores: this.motor.proveedores, escribir: this.motor.escribirEvento })
+        if (hechas.length) this.emitir({ tipo: 'texto', id: 'acciones', texto: '— Acciones: ' + hechas.map((x) => `${x.tipo}${x.ok ? '' : ' (falló)'}`).join(', ') })
+      }
       estado.ok = textos.size > 0
       if (!estado.ok) estado.error = 'ChatGPT no devolvió texto'
       this.emitir({ tipo: 'fin', ms: Date.now() - t0, turnos: 1, entrada: 0, salida: 0, costo: null, total: this.h.sesion(this.id), error: estado.error })
@@ -430,8 +437,9 @@ Modo actual: ${{ preguntar: 'Preguntar (solo leer y responder; no edites)', cons
     const mcpServers = { ...(this.motor.contextos && !this.sinCensura ? { biblioteca: servidorBiblioteca(this.motor.contextos) } : {}),
       ...(conWeb ? { web: servidorWeb({ google: () => this.motor.proveedores.google(), vistas: this.vistas }) } : {}), ...paraSdk(conexiones), ...(this.modo === 'preguntar' ? {} : { terminal: this.terminal.servidor() }), ...(conComputador ? { computador: this.computador.servidor() } : {}),
       // Con la cuenta de Claude, coordina a los modelos de apoyo.
-      ...(mundo === 'cc:' && !this.sinCensura ? { equipo: servidorEquipo({ proveedores: this.motor.proveedores, privado: () => this.privado }) } : {}) }
-    const conEquipo = !!mcpServers.equipo ? INSTRUCCIONES_EQUIPO((await fuente('claude-cuenta', this.motor.proveedores)).detalle) : ''
+      ...(mundo === 'cc:' && !this.sinCensura ? { equipo: servidorEquipo({ proveedores: this.motor.proveedores, privado: () => this.privado }) } : {}),
+      ...(this.empleado && this.motor.contextos && this.motor.programadas ? { empleado: servidorEmpleado({ def: this.empleado, programadas: this.motor.programadas, contextos: this.motor.contextos, proveedores: this.motor.proveedores, escribir: this.motor.escribirEvento }) } : {}) }
+    const conEquipo = (!!mcpServers.equipo ? INSTRUCCIONES_EQUIPO((await fuente('claude-cuenta', this.motor.proveedores)).detalle) : '') + (this.empleado && this.motor.contextos ? promptEmpleado(this.empleado, this.motor.contextos) : '')
 
     // Entrada en streaming (lo pide canUseTool): un mensaje y se mantiene abierta hasta el resultado.
     let fin

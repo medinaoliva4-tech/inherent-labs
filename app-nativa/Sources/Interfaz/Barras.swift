@@ -9,7 +9,7 @@ struct BarraSuperior: View {
         HStack(spacing: 8) {
             BotonRedondo("musica") { e.web.avisar("Música", detalle: "La conexión con tu música llega en una fase siguiente.") }
                 .help("Música")
-            if e.cuenta == .real { RelojPropio() } else { RelojTiempo() }
+            RelojPropio()
             ZStack(alignment: .topTrailing) {
                 BotonRedondo("campana") { withAnimation(Movimiento.menu) { e.menu = e.menu == .notificaciones ? nil : .notificaciones } }
                     // Idea de notification-bell (Rare UI): la campana se mece cuando llega algo nuevo.
@@ -23,40 +23,7 @@ struct BarraSuperior: View {
     }
 }
 
-/// Reloj del time tracker (435:2631). No es widget: es herramienta (plan 17 §1).
-struct RelojTiempo: View {
-    @Environment(EstadoApp.self) private var e
-    @Environment(\.esTelefono) private var telefono
-    @State private var corriendo = true
-    @State private var desde = Date()
-    @State private var acumulado: Double = 0
-
-    var body: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { ctx in
-            let seg = e.tiempoBase + acumulado + (corriendo ? ctx.date.timeIntervalSince(desde) : 0)
-            HStack(spacing: 8) {
-                Circle().fill(corriendo ? Tono.enCurso : Tono.texto3).frame(width: 8, height: 8)
-                Text(reloj(seg)).texto(.reloj).monospacedDigit().contentTransition(.numericText())
-                if !telefono { Text(e.datos.tiempoTarea).texto(.interfaz, Tono.texto3) }
-                Button {
-                    if corriendo { acumulado += Date().timeIntervalSince(desde) } else { desde = Date() }
-                    withAnimation(Movimiento.rapido) { corriendo.toggle() }
-                } label: {
-                    Icono(corriendo ? "pausa" : "play", 14, Tono.texto2, peso: .semibold)
-                        .frame(width: 26, height: 26).background(Circle().fill(Color.white.opacity(0.07)))
-                }
-                .buttonStyle(Presionable(escala: 0.9))
-                .help(corriendo ? "Pausar" : "Seguir")
-            }
-            .padding(.leading, 13).padding(.trailing, 5).frame(height: 36)
-            .vidrio(Capsule(), .control)
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("Time tracker, \(e.datos.tiempoTarea)")
-    }
-}
-
-/// El mismo reloj en la cuenta real: empieza en cero y guarda lo que se mide.
+/// Reloj del time tracker (435:2631). No es widget: es herramienta (plan 17 §1). Tocarlo abre la página.
 struct RelojPropio: View {
     @Environment(EstadoApp.self) private var e
     @Environment(\.esTelefono) private var telefono
@@ -65,7 +32,8 @@ struct RelojPropio: View {
             let t = e.tiempo
             HStack(spacing: 8) {
                 Circle().fill(t.corriendo ? Tono.enCurso : Tono.texto3).frame(width: 8, height: 8)
-                Text(reloj(t.totalDelDia(ctx.date))).texto(.reloj).monospacedDigit()
+                Text(reloj(t.actual?.segundos(hasta: ctx.date) ?? t.totalDelDia(ctx.date))).texto(.reloj).monospacedDigit()
+                    .onTapGesture { e.ir(a: .timeTracker) }
                 if !telefono { Text(t.actual?.tarea ?? "Sin tarea").texto(.interfaz, Tono.texto3).lineLimit(1).frame(maxWidth: 140).fixedSize() }
                 Button { withAnimation(Movimiento.rapido) { e.alternarReloj() } } label: {
                     Icono(t.corriendo ? "pausa" : "play", 14, Tono.texto2, peso: .semibold).frame(width: 26, height: 26).background(Circle().fill(Color.white.opacity(0.07)))

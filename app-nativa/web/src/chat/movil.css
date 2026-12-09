@@ -1,5 +1,5 @@
 /* Solo en el teléfono (html.movil). */
-html.movil, html.movil body { margin: 0; height: 100%; overflow: hidden; background: #121212; overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
+html.movil, html.movil body { margin: 0; height: 100%; overflow: hidden; background: #262624; overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
 html.movil #raiz { height: 100dvh; }
 .m-app { display: flex; flex-direction: column; height: 100dvh; font-family: var(--fuente); color: var(--texto); }
 .m-barra { flex: none; display: flex; align-items: center; gap: 8px; padding: calc(env(safe-area-inset-top) + 6px) 8px 6px; border-bottom: 1px solid rgba(255,255,255,.07); }
@@ -78,3 +78,10 @@ html.movil .bib-importar { display: none; }
 .movil .bo-cabeza { gap: 10px; margin-bottom: 14px; }
 .movil .bo-cabeza > div:has(h1) { flex-basis: 100%; }
 .movil .bo-boton { height: 40px; }
+
+/* El mismo fondo con luz que las pantallas nativas del OS (Fondo.swift): azul arriba a la izquierda, cálida abajo. */
+html.movil body { background:
+  radial-gradient(120% 55% at 0% 0%, color-mix(in srgb, var(--azul) 38%, transparent), transparent 70%),
+  radial-gradient(90% 40% at 100% 0%, color-mix(in srgb, var(--azul-texto) 14%, transparent), transparent 70%),
+  radial-gradient(90% 40% at 0% 100%, rgba(250,247,240,.10), transparent 70%),
+  #262624; }

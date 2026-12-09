@@ -20,7 +20,11 @@ import { pedirPermiso, pedirServidor } from './lib/servidor.mjs'
 import { Computador, appVetada } from './lib/computador.mjs'
 import { Decisor } from './lib/decidir.mjs'
 import * as bib from './lib/biblioteca.mjs'
+import { leer as leerBib } from './lib/biblioteca.mjs'
 import { Programadas } from './lib/programadas.mjs'
+import { iniciarSesionMcp } from './lib/oauth.mjs'
+import { buscarSkills, traerSkill, buscarMcp } from './lib/directorio.mjs'
+import { Empleados, listarSkills, guardarSkill, rutaSkill } from './lib/empleados.mjs'
 import { estadoClaude, estadoChatGPT } from './lib/cuentas.mjs'
 
 const decisor = new Decisor()
@@ -55,9 +59,22 @@ const motor = {
 }
 motor.proveedores = new Proveedores(carpeta, motor.log)
 
+/** Sin modelo elegido: «auto»; y si solo hay cuenta de ChatGPT conectada, esa. */
+function modeloParaEmpleado() {
+  const P = motor.proveedores
+  if (P.listo('claude-cuenta') || P.listo('inherent') || P.listo('anthropic')) return undefined
+  return P.listo('chatgpt-cuenta') ? `chatgpt-cuenta:${P.ajustes['chatgpt-cuenta']?.modelos?.[0] || 'predeterminado'}` : undefined
+}
+const LATIDO = 'Es tu revisión periódica. Lee el estado de la empresa y tu memoria, decide qué toca hacer según tu misión y hazlo sin esperar a que te lo pidan. Si conviene, prográmate una rutina. Si no hay nada útil, responde «Sin novedades» y no hagas nada más.'
+const empleados = new Empleados(carpeta)
+motor.empleados = empleados
+motor.escribirEvento = escribir
 const programadas = new Programadas(carpeta, async (t, alCrear) => {
-  const id = crearSesion({ cliente: t.cliente, modo: 'construir' })
+  const def = t.empleado ? empleados.obtener(t.empleado) : null
+  if (t.empleado && (!def || def.pausado)) return
+  const id = crearSesion({ cliente: t.cliente, modo: def ? 'preguntar' : 'construir', modelo: def ? (def.modelo || modeloParaEmpleado()) : undefined })
   const s = sesion(id)
+  s.empleado = def
   s.desatendida = true
   s.titulo = t.nombre; s.guardar()
   alCrear(id)
@@ -65,6 +82,8 @@ const programadas = new Programadas(carpeta, async (t, alCrear) => {
   await s.enviar({ texto: t.instruccion })
   escribir({ tipo: 'evento', sesion: null, e: { tipo: 'programada.lista', nombre: t.nombre, id } })
 })
+
+motor.programadas = programadas
 
 function crearSesion({ carpeta: c, modelo, esfuerzo, modo, cliente, privado, sinCensura, computador }) {
   const id = crypto.randomUUID()
@@ -138,13 +157,14 @@ const comandos = {
     const { agentes, skills } = agentesYSkills(carpetaValida(c))
     return { agentes: agentes.map(({ nombre, descripcion, ruta }) => ({ nombre, descripcion, ruta })), skills: skills.map(({ nombre, descripcion, ruta }) => ({ nombre, descripcion, ruta })) }
   },
-  'sesion.crear': async ({ carpeta: c, modelo, esfuerzo, modo, cliente, privado, sinCensura, computador }) => {
+  'sesion.crear': async ({ carpeta: c, modelo, esfuerzo, modo, cliente, privado, sinCensura, computador, empleado }) => {
     if (sinCensura) {
       const p = await pedirPermiso(motor.servidor, { proveedor: 'otro', modelo: 'sin-censura', sinCensura: true })
       if (!p.permitido) throw new Error(p.motivo || '«Sin censura» no está habilitado para ti')
       modo = 'preguntar'
     }
 const id = crearSesion({ carpeta: c, modelo, esfuerzo, modo, cliente, privado, sinCensura, computador })
+    if (empleado) sesion(id).empleado = empleados.obtener(empleado)
     return { id, ...motor.historial.sesion(id) }
   },
   'sesion.abrir': ({ id }) => {
@@ -202,6 +222,36 @@ const id = crearSesion({ carpeta: c, modelo, esfuerzo, modo, cliente, privado, s
   'biblioteca.borrar': ({ ruta }) => bib.borrar(motor.contextos, ruta),
   'biblioteca.importar': ({ origen }) => importar(motor.contextos, origen),
   'biblioteca.buscar': ({ q }) => ({ resultados: bib.buscar(motor.contextos, q) }),
+  'empleado.guardar': ({ def, rutinas }) => {
+    const e = empleados.guardar(def || {})
+    // Las rutinas que la persona definió al contratarlo; las que él se programa solo se conservan.
+    if (Array.isArray(rutinas)) {
+      for (const t of programadas.lista.filter((x) => x.empleado === e.id && x.creadaPor !== 'empleado')) programadas.borrar(t.id)
+      for (const r of rutinas) programadas.guardar({ ...r, id: undefined, empleado: e.id, creadaPor: 'persona', activa: r.activa !== false && !e.pausado })
+    }
+    return { empleado: e, rutinas: programadas.vista().filter((x) => x.empleado === e.id) }
+  },
+  'empleado.estado': ({ id }) => ({ empleado: empleados.obtener(id), rutinas: programadas.vista().filter((x) => x.empleado === id) }),
+  'empleado.borrar': ({ id }) => { for (const t of programadas.lista.filter((x) => x.empleado === id)) programadas.borrar(t.id); empleados.borrar(id); return { ok: true } },
+  'empleado.pausar': ({ id, pausado }) => {
+    const e = empleados.obtener(id); if (!e) throw new Error('No existe ese empleado')
+    empleados.guardar({ ...e, pausado: !!pausado })
+    for (const t of programadas.lista.filter((x) => x.empleado === id)) programadas.guardar({ ...t, activa: !pausado && t.activa !== false })
+    return { rutinas: programadas.vista().filter((x) => x.empleado === id) }
+  },
+  'empleado.aprobarRutina': ({ id }) => { const t = programadas.lista.find((x) => x.id === id); if (!t) throw new Error('No existe esa rutina'); programadas.guardar({ ...t, activa: true }); return { ok: true } },
+  'empleado.latir': ({ id, instruccion }) => {
+    const e = empleados.obtener(id); if (!e) throw new Error('No existe ese empleado')
+    const t = programadas.guardar({ id: `latido-${id}`, nombre: `Revisión de ${e.nombre}`, instruccion: instruccion || LATIDO, cadencia: 'una', hora: '00:00', fecha: '2999-01-01', empleado: id, creadaPor: 'persona', activa: false })
+    programadas.correr(t.id).catch((x) => motor.log('latido: ' + x.message)); return { ok: true }
+  },
+  'mcp.iniciarSesion': async ({ nombre, url }) => { const r = await iniciarSesionMcp({ url }); escribir({ tipo: 'evento', sesion: null, e: { tipo: 'mcp.token', nombre, valor: `${r.tipo} ${r.token}` } }); return { ok: true, expira: r.expira } },
+  'directorio.skills': async ({ q }) => ({ skills: await buscarSkills(String(q || '').slice(0, 80)) }),
+  'directorio.skillTexto': async (a) => ({ texto: await traerSkill(a) }),
+  'directorio.mcp': async ({ q }) => ({ servidores: await buscarMcp(String(q || '').slice(0, 80)) }),
+  'skills.lista': () => ({ skills: motor.contextos ? listarSkills(motor.contextos) : [] }),
+  'skills.guardar': ({ id, texto }) => { if (!motor.contextos) throw new Error('La Biblioteca aún no está lista'); guardarSkill(motor.contextos, id, texto); return { skills: listarSkills(motor.contextos) } },
+  'skills.leer': ({ id }) => { const t = leerBib(motor.contextos, rutaSkill(id)); return { texto: t.existe ? t.texto : '' } },
   'programadas.lista': () => ({ tareas: programadas.vista() }),
   'programadas.guardar': ({ tarea }) => { programadas.guardar(tarea || {}); return { tareas: programadas.vista() } },
   'programadas.borrar': ({ id }) => { programadas.borrar(id); return { tareas: programadas.vista() } },

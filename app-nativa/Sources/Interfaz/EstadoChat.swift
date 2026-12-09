@@ -134,6 +134,22 @@ public final class EstadoChat {
         }
     }
 
+    /// El token de un servidor MCP (inicio de sesión) va al Llavero; la configuración solo lleva el nombre del secreto.
+    func guardarSesionMCP(nombre: String, valor: String) {
+        guard Llavero.guardar(valor, cuenta: "mcp:\(nombre):Authorization") else { return }
+        var o = motorJSON
+        var lista = (o["mcp"] as? [[String: Any]]) ?? []
+        guard let i = lista.firstIndex(where: { $0["nombre"] as? String == nombre }) else { return }
+        var secretos = (lista[i]["secretos"] as? [String]) ?? []
+        if !secretos.contains("Authorization") { secretos.append("Authorization") }
+        lista[i]["secretos"] = secretos; lista[i]["activo"] = true
+        o["mcp"] = lista
+        if let d = try? JSONSerialization.data(withJSONObject: o) { fijar(motor: d); mandarConfigATodas() }
+        app?.web.avisar("Sesión iniciada en \(nombre)", detalle: "Ya puedes probar la conexión")
+    }
+
+    func fijar(motor datos: Data) { config.motor = datos; guardar(); Task { await configurarMotor() } }
+
     func guardar() {
         guard let archivo else { return }
         try? FileManager.default.createDirectory(at: archivo.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -345,6 +361,8 @@ public final class EstadoChat {
         chat.enviar("evento", d)
         let tipo = e["tipo"] as? String
         if tipo == "usuario" || tipo == "listo" || tipo == "titulo" { Task { await recargar() } }
+        if let tipo, tipo.hasPrefix("empleado.") { app?.recibir(empleado: e) }
+        if tipo == "mcp.token", let nombre = e["nombre"] as? String, let valor = e["valor"] as? String { guardarSesionMCP(nombre: nombre, valor: valor) }
         if tipo == "programada.lista" {
             let nombre = e["nombre"] as? String ?? "Tarea programada"
             app?.web.avisar("Tarea lista: \(nombre)", detalle: "Está en tus chats")
@@ -459,6 +477,8 @@ public final class EstadoChat {
             return avisar(["estado": "cerrada", "error": "La voz usa Google Gemini. Conecta tu llave en Ajustes › Modelos."])
         }
         var sistema = "Eres el asistente de Inherent labs en una conversación por voz. Habla en español natural, claro y breve; pregunta cuando falte algo. No inventes datos."
+        // Datos vivos de la empresa: lo que está pasando hoy (cobros, tareas, agentes), para que la voz responda con contexto.
+        if let app { sistema += "\n\n## Estado de la empresa ahora\n" + app.resumenParaAgentes() }
         var archivos = ["EMPRESA.md", "PERSONAL.md", "MEMORIA.md"]
         if let cliente, !cliente.isEmpty {
             let n = ConfigChat.nombreSeguro(cliente)

@@ -40,6 +40,8 @@ public struct TimeTracker: Codable, Sendable {
         pausar(ahora: ahora)
         registros[registros.count - 1].terminado = true
     }
+    public mutating func borrar(_ id: UUID) { registros.removeAll { $0.id == id } }
+
     /// Total del día, contando solo la parte de cada tramo que cae en ese día.
     public func totalDelDia(_ ahora: Date, calendario: Calendar = .current) -> TimeInterval {
         let inicio = calendario.startOfDay(for: ahora)

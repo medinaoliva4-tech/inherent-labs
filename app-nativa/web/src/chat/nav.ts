@@ -2,7 +2,7 @@
 import { create } from 'zustand'
 import { enviar } from './puente'
 
-export type Pagina = 'chat' | 'proyectos' | 'proyecto' | 'biblioteca' | 'programadas' | 'artefactos'
+export type Pagina = 'chat' | 'proyectos' | 'proyecto' | 'biblioteca' | 'programadas' | 'artefactos' | 'conexiones'
 export type Foco = { cliente?: string; ruta?: string; doc?: string }
 
 export const useNav = create<{ pagina: Pagina; foco: Foco }>(() => ({ pagina: 'chat', foco: {} }))

@@ -181,13 +181,21 @@ struct Anillo: View {
 // MARK: Calendario · línea del día con «ahora»
 struct WidgetCalendario: View {
     @Environment(EstadoApp.self) private var e
+    /// «AHORA · 10:00 A 11:00» o «SIGUIENTE · …», según el evento que toca.
+    private func rotulo(_ d: DatosOverview) -> String {
+        guard e.hayTrabajoPropio else { return "AHORA · 10:00 A 11:00" }
+        let f = DateFormatter(); f.dateFormat = "H:mm"
+        let ahora = Date()
+        guard let ev = e.eventos.filter({ Calendar.current.isDate($0.inicio, inSameDayAs: ahora) && $0.fin > ahora }).min(by: { $0.inicio < $1.inicio }) else { return "HOY" }
+        return "\(ev.inicio <= ahora ? "AHORA" : "SIGUIENTE") · \(f.string(from: ev.inicio)) A \(f.string(from: ev.fin))"
+    }
     var body: some View {
         let d = e.datos
         TarjetaWidget(luz: LuzTarjeta(x: -60, y: -120, w: 340, h: 240, a: 0.26)) {
             ZStack(alignment: .topLeading) {
                 Encabezado(titulo: "Calendario", app: .planificador)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("AHORA · 10:00 A 11:00").texto(.seccion, Tono.azulTexto).frame(height: 13)
+                    Text(rotulo(d)).texto(.seccion, Tono.azulTexto).frame(height: 13)
                     Text(d.eventoActual.titulo).texto(.evento).frame(height: 26).padding(.top, 3)
                     Text(d.eventoActual.lugar).texto(.detalle, Tono.texto2).padding(.top, 2)
                 }
@@ -240,7 +248,7 @@ struct WidgetVentas: View {
             ZStack(alignment: .topLeading) {
                 Encabezado(titulo: "Ventas", app: .ventas)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("$\(Int(d.ventasTotal / 1000)) k").texto(.cifraMedia).monospacedDigit().contentTransition(.numericText(value: d.ventasTotal)).frame(height: 43)
+                    Text(d.ventasTotal >= 10_000 ? "$\(Int(d.ventasTotal / 1000)) k" : dinero(d.ventasTotal)).texto(.cifraMedia).monospacedDigit().contentTransition(.numericText(value: d.ventasTotal)).frame(height: 43)
                     Text(d.ventasNota).texto(.detalle, Tono.texto3).frame(height: 14).padding(.top, 1)
                 }
                 .offset(x: 16, y: 54)
@@ -309,9 +317,10 @@ struct FilaTarea: View {
             .accessibilityLabel(t.hecha ? "Marcar como pendiente" : "Marcar como hecha")
             Text(t.titulo).texto(.fila, t.hecha ? Tono.texto3 : Tono.texto).strikethrough(t.hecha, color: Tono.texto3).lineLimit(1)
             Spacer(minLength: 4)
-            if let et = t.etiqueta, !t.hecha { Chip(et).frame(width: 48) }
+            if let et = t.fecha.map({ Plan.etiqueta($0, ahora: Date()) }) ?? t.etiqueta, !t.hecha, et == "Hoy" { Chip(et).frame(width: 48) }
         }
         .contentShape(Rectangle())
+        .onTapGesture { withAnimation(Movimiento.menu) { e.tareaAbierta = t.id } }
         .help(t.origen)
     }
 }

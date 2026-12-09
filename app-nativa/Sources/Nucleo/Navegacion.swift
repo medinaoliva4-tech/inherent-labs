@@ -87,7 +87,8 @@ public enum Pagina: Hashable, Codable, Sendable, Identifiable {
     }
 
     public static let empresa: [Pagina] = [.overviewEmpresa, .reportes, .proyectosEmpresa, .ventas, .finanzas, .clientes, .consulting, .team, .departamentos]
-    public static let miTrabajo: [Pagina] = [.overview, .tareas, .calendario, .archivos, .kanban, .proyectos, .timeTracker, .mensajes]
+    /// Archivos y Biblioteca eran lo mismo: queda solo la Biblioteca (siempre visible).
+    public static let miTrabajo: [Pagina] = [.overview, .tareas, .calendario, .kanban, .proyectos, .timeTracker, .mensajes]
     public static let siempre: [Pagina] = [.productos, .agentes, .biblioteca]
 }
 

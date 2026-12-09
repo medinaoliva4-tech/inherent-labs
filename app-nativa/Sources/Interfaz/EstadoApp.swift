@@ -12,7 +12,7 @@ public final class EstadoApp {
     public private(set) var espacio: EspacioDeTrabajo
     public var workspace: Workspace = .lab
     public var pagina: Pagina = .overview
-    public private(set) var datos: DatosOverview
+    public internal(set) var datos: DatosOverview
 
     // Barra lateral
     public var plegadas: Set<String> = []
@@ -39,6 +39,23 @@ public final class EstadoApp {
     /// Documentos reales de las carpetas del proyecto (widget Archivos, cuenta real).
     public var documentos: [ResumenDocumento] = []
 
+    // «Mi trabajo»
+    public var proyectos: [Proyecto] = []
+    public var empresa = DatosEmpresa()
+    var agenteEjecutando: Set<UUID> = []
+    public var sync = EstadoSync()
+    /// Solo para las capturas: en qué paso abre el onboarding.
+    var pasoCaptura = 0
+    public var hiloAbierto: UUID?
+    public var agenteNuevo: UUID?
+    var llamada: LlamadaVoz?
+    public var agenteAbierto: UUID?
+    public var clienteAbierto: UUID?
+    public var eventos: [Evento] = []
+    public var tareaAbierta: UUID?
+    public var eventoEditado: UUID?
+    public var proyectoAbierto: UUID?
+
     // Capas flotantes
     public var menu: MenuAbierto?
     public var galeriaAbierta = false
@@ -50,7 +67,6 @@ public final class EstadoApp {
 
     // Time tracker (reloj de la esquina)
     public var tiempo = TimeTracker()
-    public var tiempoBase: Double
 
     /// Cuenta abierta. Cambiar de cuenta crea un estado nuevo (lo hace la app), así nada se mezcla.
     public let cuenta: Cuenta
@@ -73,15 +89,25 @@ public final class EstadoApp {
         self.espacio = e
         let d = cuenta.overview(para: persona)
         self.datos = d
-        self.tiempoBase = d.tiempoSegundos
         self.widgets = CatalogoWidgets.inicial(para: persona)
         self.org = Organizacion.inicial(conEjemplo: cuenta == .prueba)
         if cuenta == .prueba { asignaciones = Dictionary(uniqueKeysWithValues: cuenta.personasDePrueba.map { ($0.id, $0.apps) }) }
+        var semilla: (tareas: [Tarea], proyectos: [Proyecto], eventos: [Evento], tiempo: TimeTracker)?
+        if cuenta == .prueba {
+            let s = SemillaTrabajo.llenar(tareas: d.tareas, persona: persona.nombre, ahora: Date())
+            semilla = s; datos.tareas = s.tareas; proyectos = s.proyectos; eventos = s.eventos; tiempo = s.tiempo
+        }
+        if cuenta == .prueba { empresa = SemillaEmpresa.llenar(persona: persona.nombre, ahora: Date()) }
         aplicarPlegadoInicial()
         if let guardado = try? almacen?.cargar() {
+            if let em = guardado.empresa { empresa = em }
             if cuenta == .real || !guardado.tareas.isEmpty { datos.tareas = guardado.tareas }
             if let w = guardado.widgets { widgets = CatalogoWidgets.depurar(w, para: persona) }
-            tiempo = guardado.tiempo
+            // Lo guardado antes de «Mi trabajo» no trae proyectos: se quedan los ejemplos en la cuenta de prueba.
+            if guardado.proyectos != nil || semilla == nil { tiempo = guardado.tiempo }
+            else if let s = semilla { datos.tareas = s.tareas }
+            if let p = guardado.proyectos { proyectos = p }
+            if let ev = guardado.eventos { eventos = ev }
             if let id = guardado.espacio, let esp = EspacioDeTrabajo.todos.first(where: { $0.id == id }), Reglas.puedeEntrar(esp, persona) { espacio = esp; aplicarPlegadoInicial() }
             if let p = guardado.plegadas { plegadas = Set(p) }
             if let d = guardado.dock { dock = d }
@@ -92,8 +118,10 @@ public final class EstadoApp {
             if case .departamento(let d) = espacio { if org.activo(d) { espacio = .departamento(org.vigente(d)) } else { espacio = Navegacion.espacioInicial(persona) } }
         }
         if cuenta == .real { datos.contarTareas() }
+        contarTrabajo()
         web.estado = self
         self.chat.app = self
+        if cuenta == .real { iniciarSincronia() }
     }
 
     /// Recarga desde la fuente (servidor o ejemplo).
@@ -102,8 +130,9 @@ public final class EstadoApp {
         if let d = try? await fuente.overview(para: persona, en: espacio) {
             let tareas = datos.tareas
             datos = d
-            if almacen != nil { datos.tareas = tareas }
+            datos.tareas = tareas
             if cuenta == .real { datos.contarTareas() }
+            contarTrabajo()
         }
     }
 
@@ -121,31 +150,12 @@ public final class EstadoApp {
         ir(a: .ajustes)
     }
 
-    public func nuevaTarea() {
-        Plataforma.pedirTexto(titulo: "Nueva tarea", detalle: "¿Qué hay que hacer?") { [weak self] t in
-            guard let self, let t = t?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty else { return }
-            withAnimation(Movimiento.rebote) {
-                self.datos.tareas.insert(Tarea(titulo: t, origen: "Creada por ti", responsable: self.persona.nombre), at: 0)
-                if self.cuenta == .real { self.datos.contarTareas() } else { self.datos.tareasTotal += 1 }
-            }
-            self.guardar()
-        }
-    }
-
-    // MARK: Time tracker (cuenta real)
-
-    public func alternarReloj(ahora: Date = Date()) {
-        if tiempo.corriendo { tiempo.pausar(ahora: ahora) }
-        else if tiempo.actual != nil { tiempo.seguir(ahora: ahora) }
-        else { tiempo.iniciar(datos.tareas.first { !$0.hecha }?.titulo ?? "Trabajo", ahora: ahora) }
-        guardar()
-    }
-
     // MARK: Navegación
 
     public var secciones: [SeccionBarra] { Navegacion.secciones(persona, en: espacio, org: org) }
 
-    public func ir(a p: Pagina) {
+    public func ir(a destino: Pagina) {
+        let p: Pagina = destino == .archivos ? .biblioteca : destino
         guard Reglas.puedeVer(p, persona) else { return }
         // La Biblioteca del OS: los mismos archivos que la del Chat, con su propio formato. Se refresca al entrar.
         if p == .biblioteca {
@@ -155,6 +165,7 @@ public final class EstadoApp {
         withAnimation(Movimiento.rapido) {
             menu = nil
             editandoApp = false
+            tareaAbierta = nil; eventoEditado = nil; proyectoAbierto = nil
             if p == .chat { workspace = .chat } else { workspace = .lab }
             pagina = p
         }
@@ -251,8 +262,7 @@ public final class EstadoApp {
         guard let i = datos.tareas.firstIndex(where: { $0.id == id }) else { return }
         withAnimation(Movimiento.rebote) { datos.tareas[i].hecha.toggle() }
         let hecha = datos.tareas[i].hecha
-        if cuenta == .real { datos.contarTareas() } else { datos.tareasHechas = max(0, min(datos.tareasTotal, datos.tareasHechas + (hecha ? 1 : -1))) }
-        guardar()
+        if hayTrabajoPropio { cambiaron() } else { datos.tareasHechas = max(0, min(datos.tareasTotal, datos.tareasHechas + (hecha ? 1 : -1))); guardar() }
         if hecha { web.avisar("Tarea terminada", detalle: datos.tareas[i].titulo, deshacer: id.uuidString) }
     }
 
@@ -387,7 +397,8 @@ public final class EstadoApp {
     /// Cierra la capa más alta abierta. Devuelve si cerró algo.
     @discardableResult
     public func cerrarArriba() -> Bool {
-        withAnimation(Movimiento.menu) {
+        if tareaAbierta != nil || eventoEditado != nil { cerrarFicha(); return true }
+        return withAnimation(Movimiento.menu) {
             if paletaAbierta { paletaAbierta = false; web.paleta(abierta: false); return true }
             if elementoAbierto != nil { elementoAbierto = nil; return true }
             if departamentoEditado != nil { departamentoEditado = nil; return true }
@@ -407,16 +418,40 @@ public final class EstadoApp {
     }
 
     public func guardar() {
+        if hayTrabajoPropio { resumirTrabajo(ahora: Date()) }
         // Mientras se mira como otra persona de ejemplo no se pisa lo guardado.
         guard persona.id == cuenta.persona.id else { return }
         try? almacen?.guardar(Estado(tareas: datos.tareas, tiempo: tiempo, widgets: widgets, espacio: espacio.id, plegadas: Array(plegadas),
-                                     dock: dock, organizacion: org, elementos: elementos, ajustesApps: ajustesApps, asignaciones: asignaciones))
+                                     dock: dock, organizacion: org, elementos: elementos, ajustesApps: ajustesApps, asignaciones: asignaciones,
+                                     proyectos: proyectos, eventos: eventos, empresa: empresa))
     }
 
     // MARK: Escenas para el proceso de fidelidad (`--captura archivo.png escena`)
 
     public func preparar(escena: String) {
         switch escena {
+        case "mensajes": pagina = .mensajes; hiloAbierto = empresa.hilos.first(where: { $0.agente == nil })?.id
+        case "grupo": pagina = .mensajes; hiloAbierto = empresa.hilos.first(where: { $0.tipo == .grupo })?.id
+        case "chat-cliente": pagina = .mensajes; hiloAbierto = empresa.hilos.first(where: { $0.tipo == .cliente })?.id
+        case "agentes": pagina = .agentes
+        case "agente": pagina = .agentes; agenteAbierto = empresa.agentes.first?.id; agenteNuevo = nil
+        case "agente-nuevo": pagina = .agentes; nuevoAgente()
+        case "agente-nuevo-1", "agente-nuevo-2", "agente-nuevo-3":
+            pagina = .agentes; nuevoAgente(); pasoCaptura = Int(escena.suffix(1)) ?? 0
+            if let id = agenteNuevo {
+                cambiar(agente: id) { a in
+                    a.nombre = "Sofía"; a.rol = "Busca clientes nuevos y cuida los cobros"; a.instrucciones = "Eres Sofía, la responsable de crecimiento de Inherent labs. Hablas cálido y directo, en español. Cada mañana revisas qué clientes están por vencer y a quién conviene escribir; buscas prospectos que encajen con el perfil de la agencia. Nunca envías nada sin que una persona lo apruebe, ni prometes precios. Si dudas entre dos caminos, eliges el que protege la relación con el cliente y lo explicas en una línea."
+                    var p = PerfilEmpleado(descripcion: "Quiero a alguien que cada mañana revise qué clientes están por vencer y les escriba, y que busque prospectos nuevos.", mision: "Conseguir 3 reuniones nuevas por semana y cobrar a tiempo", skills: ["prospeccion"], autonomia: 2, rutinas: [Rutina(nombre: "Revisión de cobros", instruccion: "Revisa facturas por vencer y deja borradores de recordatorio.", cadencia: "habiles", hora: "09:00"), Rutina(nombre: "Prospección", instruccion: "Busca 5 prospectos nuevos y deja un resumen.", cadencia: "cada", minutos: 240)])
+                    p.sugeridas = ["prospecting", "cold email", "sales"]
+                    a.empleado = p
+                }
+            }
+        case "clientes": pagina = .clientes
+        case "cliente": pagina = .clientes; clienteAbierto = empresa.clientes.first?.id
+        case "finanzas": pagina = .finanzas
+        case "ventas": pagina = .ventas
+        case "team": pagina = .team
+        case "direccion": pagina = .overviewEmpresa
         case "productos": pagina = .productos
         case "app": pagina = .app(.moodboards)
         case "departamentos": pagina = .departamentos
@@ -437,6 +472,13 @@ public final class EstadoApp {
         case "terminal": workspace = .chat; chat.abrirUltima = true; chat.terminalAbierta = true
         case "marketing": entrar(a: .departamento(.marketing))
         case "tareas": pagina = .tareas
+        case "tarea": pagina = .tareas; tareaAbierta = datos.tareas.first { !$0.subtareas.isEmpty }?.id
+        case "kanban": pagina = .kanban
+        case "proyectos": pagina = .proyectos
+        case "proyecto": pagina = .proyectos; proyectoAbierto = proyectos.first?.id
+        case "calendario": pagina = .calendario
+        case "evento": pagina = .calendario; eventoEditado = eventos.first?.id
+        case "tiempo": pagina = .timeTracker; if !tiempo.corriendo { tiempo.iniciar("Carrusel del menú de enero", ahora: Date().addingTimeInterval(-2540)) }
         case "productos": pagina = .productos
         case "departamentos": pagina = .departamentos
         case "departamento-editar": pagina = .departamentos; departamentoEditado = org.ficha("marketing")

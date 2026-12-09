@@ -59,7 +59,7 @@ comprobar("abre en su primer workspace (o Dirección si es Management)", Navegac
 // MARK: Barra lateral por rol y departamento
 let barraCEO = Navegacion.secciones(ceo, en: .direccion)
 comprobar("CEO en Dirección: Empresa, Mi trabajo y fijas", barraCEO.map(\.id) == ["empresa", "mi-trabajo", "siempre"] && barraCEO[0].abiertaAlInicio)
-comprobar("Empresa trae sus 9 páginas y Mi trabajo 8", barraCEO[0].paginas.count == 9 && barraCEO[1].paginas.count == 8)
+comprobar("Empresa trae sus 9 páginas y Mi trabajo 7 (Archivos se unió a Biblioteca)", barraCEO[0].paginas.count == 9 && barraCEO[1].paginas.count == 7)
 let barraCEOMkt = Navegacion.secciones(ceo, en: .departamento(.marketing))
 comprobar("CEO en Marketing: Empresa cerrada y sección Marketing", barraCEOMkt.map(\.id) == ["empresa", "mi-trabajo", "marketing", "siempre"] && !barraCEOMkt[0].abiertaAlInicio)
 let barraAna = Navegacion.secciones(ana, en: .departamento(.branding))
@@ -257,5 +257,131 @@ comprobar("historial: adelante avanza", h.adelante() == biblio && h.puedeAdelant
 h.registrar(Lugar(chat: true, vista: "chat", foco: "nueva"))
 h.registrar(Lugar(chat: true, vista: "chat", foco: "nueva", sesion: "s1"))
 comprobar("historial: navegar corta lo de adelante y un chat nuevo no se duplica", h.lugares.count == 3 && !h.puedeAdelante && h.lugares.last?.sesion == "s1")
+
+// Mi trabajo
+var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZone(identifier: "America/Guatemala")!
+let martes = cal.date(from: DateComponents(year: 2026, month: 12, day: 8, hour: 10))!
+let pNao = Proyecto(nombre: "Lanzamiento", cliente: "NAO")
+let r = Plan.leer("Mandar propuesta !alta #nao @ana viernes", ahora: martes, proyectos: [pNao], personas: ["Rodrigo", "Ana"], calendario: cal)
+comprobar("escribir rápido separa fecha, prioridad, proyecto y persona", r.titulo == "Mandar propuesta" && r.prioridad == .alta && r.proyecto == pNao.id && r.responsable == "Ana" && cal.component(.day, from: r.fecha!) == 11)
+comprobar("una fecha en medio del título no se come", Plan.leer("Plan del lunes para NAO", ahora: martes, calendario: cal).titulo == "Plan del lunes para NAO")
+comprobar("«mañana» al final es fecha y una palabra sola no", cal.component(.day, from: Plan.leer("Llamar mañana", ahora: martes, calendario: cal).fecha!) == 9 && Plan.leer("Mañana", ahora: martes, calendario: cal).titulo == "Mañana")
+var tv = Tarea(titulo: "x", origen: "", responsable: "R", fecha: cal.date(byAdding: .day, value: -1, to: martes))
+comprobar("vencida se agrupa como vencida", Plan.grupo(tv, ahora: martes, calendario: cal) == .vencidas && Plan.salud(pNao, tareas: [tv], ahora: martes, calendario: cal) == .enRiesgo)
+tv.estado = .enRevision
+comprobar("en revisión no está hecha", !tv.hecha && tv.estado == .enRevision)
+tv.estado = .terminada
+comprobar("terminar y destildar quedan coherentes", tv.hecha && Plan.salud(pNao, tareas: [tv], ahora: martes, calendario: cal) == .terminado)
+tv.hecha = false
+comprobar("destildar la regresa a Por hacer", tv.estado == .porHacer)
+let viejo = #"{"id":"00000000-0000-0000-0000-000000000001","titulo":"vieja","origen":"","responsable":"R","kpi":"","terminadoCuando":"","escalaA":"","hecha":true}"#
+comprobar("las tareas guardadas antes siguen abriendo", (try? JSONDecoder().decode(Tarea.self, from: Data(viejo.utf8)))?.estado == .terminada)
+func ev(_ h: Double, _ d: Double) -> Evento { Evento(titulo: "", inicio: martes.addingTimeInterval(h * 3600), fin: martes.addingTimeInterval((h + d) * 3600)) }
+let (e1, e2, e3) = (ev(0, 2), ev(1, 1), ev(3, 1))
+let cols = Plan.columnas([e1, e2, e3])
+comprobar("los eventos encimados se reparten en columnas", cols[e1.id]!.de == 2 && cols[e1.id]!.col != cols[e2.id]!.col && cols[e3.id]!.de == 1)
+let sem = SemillaTrabajo.llenar(tareas: DatosDeEjemplo.overview(para: DatosDeEjemplo.demo).tareas, persona: "Prueba", ahora: martes, calendario: cal)
+comprobar("el ejemplo de trabajo queda conectado", sem.tareas.contains { $0.proyecto == sem.proyectos[0].id } && sem.eventos.allSatisfy { $0.fin > $0.inicio } && sem.tiempo.corriendo)
+
+let em = SemillaEmpresa.llenar(persona: "Prueba", ahora: martes)
+comprobar("la empresa de ejemplo trae clientes, facturas y agentes", em.clientes.count == 4 && em.facturas.count == 4 && em.agentes.count == 2 && em.hilos.count == 5)
+comprobar("las facturas vencidas salen de la fecha", Finanzas.estadoReal(em.facturas[1], ahora: martes) == "Vencida" && Finanzas.vencido(em.facturas, ahora: martes) == 2400)
+comprobar("por cobrar suma lo enviado", Finanzas.porCobrar(em.facturas) == 5600)
+comprobar("lo cobrado cuenta solo el mes del pago", Finanzas.cobrado(em.facturas, mes: martes, calendario: cal) == 900)
+comprobar("el pronóstico pondera por etapa", abs(Finanzas.pronostico(em.oportunidades) - (14400 * 0.35 + 5200 * 0.65 + 3000 * 0.1)) < 0.01)
+comprobar("el número de factura es consecutivo", Finanzas.siguienteNumero(em.facturas) == "INH-0005")
+comprobar("las igualas pendientes son los activos sin factura del mes", Finanzas.igualasPendientes(em.clientes, em.facturas, mes: martes).map(\.nombre) == ["NAO"])
+let tope = AgenteIA(nombre: "X", rol: "r", topeMensual: 10)
+var topeLleno = tope; topeLleno.gastoMes = 10
+comprobar("el agente se frena en su tope", !tope.superoTope && topeLleno.superoTope && topeLleno.usoTope == 1)
+let jer = [Persona(id: "a", nombre: "A", nombreCompleto: "A", rol: .ceo), Persona(id: "b", nombre: "B", nombreCompleto: "B", rol: .advisor, jefe: "a"), Persona(id: "c", nombre: "C", nombreCompleto: "C", rol: .operador, jefe: "b")]
+comprobar("la jerarquía sube y baja", Equipo.cadena(de: "c", personas: jer).map(\.id) == ["b", "a"] && Equipo.reportes(de: "a", personas: jer).map(\.id) == ["b", "c"])
+let ciclo = [Persona(id: "a", nombre: "A", nombreCompleto: "A", rol: .ceo, jefe: "b"), Persona(id: "b", nombre: "B", nombreCompleto: "B", rol: .ceo, jefe: "a")]
+comprobar("un ciclo de jefes no se queda dando vueltas", Equipo.cadena(de: "a", personas: ciclo).map(\.id) == ["b"])
+let guardado = try JSONEncoder().encode(em)
+comprobar("la empresa se guarda y se lee igual", (try? JSONDecoder().decode(DatosEmpresa.self, from: guardado)) == em)
+
+// Sincronía entre dos equipos
+var eA = Estado(tareas: [Tarea(titulo: "Brief NAO", origen: "", responsable: "R", fecha: nil)]), eB = Estado()
+var lA = LibroSync(), lB = LibroSync()
+let t0 = martes, t1 = martes.addingTimeInterval(60), t2 = martes.addingTimeInterval(120)
+let sube = Sincronia.cambios(eA, libro: &lA, ahora: t0)
+comprobar("lo nuevo se sube una vez", sube.count == 1 && Sincronia.cambios(eA, libro: &lA, ahora: t1).isEmpty)
+Sincronia.aplicar(sube, a: &eB, libro: &lB)
+comprobar("el otro equipo recibe la tarea", eB.tareas.map(\.titulo) == ["Brief NAO"])
+eB.tareas[0].titulo = "Brief NAO v2"
+let cambioB = Sincronia.cambios(eB, libro: &lB, ahora: t1)
+Sincronia.aplicar(cambioB, a: &eA, libro: &lA)
+comprobar("un cambio viaja de vuelta", eA.tareas[0].titulo == "Brief NAO v2")
+let viejoCambio = DocSync(tipo: "tarea", id: eA.tareas[0].id, datos: sube[0].datos, borrado: false, modificado: t0)
+comprobar("un cambio más viejo no pisa al nuevo", Sincronia.aplicar([viejoCambio], a: &eA, libro: &lA) == 0 && eA.tareas[0].titulo == "Brief NAO v2")
+eA.tareas.removeAll()
+let borrado = Sincronia.cambios(eA, libro: &lA, ahora: t2)
+comprobar("borrar deja marca que viaja", borrado.count == 1 && borrado[0].borrado)
+Sincronia.aplicar(borrado, a: &eB, libro: &lB)
+comprobar("el borrado llega al otro equipo", eB.tareas.isEmpty)
+var lC = LibroSync()
+let todo = Sincronia.cambios(Estado(empresa: em), libro: &lC, ahora: t0)
+var eD = Estado(), lD = LibroSync()
+Sincronia.aplicar(todo, a: &eD, libro: &lD)
+comprobar("clientes, facturas y agentes llegan iguales", eD.empresa == em)
+
+// Cobros: antigüedad, recordatorios, flujo, corridas
+let ant = Finanzas.antiguedad(em.facturas, ahora: martes, calendario: cal)
+comprobar("la antigüedad reparte lo enviado y suma lo por cobrar", abs(ant.reduce(0) { $0 + $1.monto } - Finanzas.porCobrar(em.facturas)) < 0.01 && ant.count == 4)
+var fr = Factura(numero: "INH-9", cliente: em.clientes[0].id, concepto: "x", monto: 100, emision: martes, vence: cal.date(byAdding: .day, value: 7, to: martes))
+fr.estado = .enviada
+comprobar("recordatorio a 7 días del vencimiento", Finanzas.recordatorio(fr, ahora: martes, calendario: cal) == "vence en 7 días")
+fr.ultimoRecordatorio = martes
+comprobar("no repite el recordatorio el mismo día", Finanzas.recordatorio(fr, ahora: martes, calendario: cal) == nil)
+fr.estado = .pagada
+comprobar("una pagada no recibe recordatorio", Finanzas.recordatorio(fr, ahora: martes, calendario: cal) == nil)
+comprobar("el flujo cubre los días pedidos", Finanzas.flujo(em.facturas, em.gastos, dias: 14, ahora: martes, calendario: cal).count == 14)
+comprobar("hay una corrida esperando permiso y una con error", em.agentes.flatMap { $0.corridas ?? [] }.contains { $0.estado == .espera } && em.agentes.flatMap { $0.corridas ?? [] }.contains { $0.estado == .error })
+comprobar("el permiso del agente vence a los 30 días", em.agentes[0].permisoVigente)
+
+var emp = AgenteIA(nombre: "Sofía", rol: "ventas")
+emp.empleado = PerfilEmpleado(descripcion: "x", mision: "3 reuniones", skills: ["prospeccion"], autonomia: 2, rutinas: [Rutina(nombre: "Cobros", instruccion: "revisa", cadencia: "habiles", hora: "09:00"), Rutina(nombre: "Cada rato", instruccion: "x", cadencia: "cada", minutos: 240)])
+let eData = try! JSONEncoder().encode(emp)
+comprobar("un empleado agéntico se guarda y se lee igual", (try? JSONDecoder().decode(AgenteIA.self, from: eData)) == emp)
+comprobar("un agente guardado antes de existir los empleados sigue leyéndose", ((try? JSONDecoder().decode(AgenteIA.self, from: try! JSONEncoder().encode(AgenteIA(nombre: "A", rol: "b")))) ?? emp).empleado == nil)
+comprobar("las rutinas se leen en español", emp.empleado!.rutinas[0].cuando == "Lunes a viernes 09:00" && emp.empleado!.rutinas[1].cuando == "Cada 4 h")
+
+// Cliente del servidor con un servidor de mentira (URLProtocol).
+final class Falso: URLProtocol, @unchecked Sendable {
+    nonisolated(unsafe) static var vistas: [(String, String, [String: Any]?)] = []
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func startLoading() {
+        let u = request.url!
+        var datosCuerpo = request.httpBody
+        if datosCuerpo == nil, let f = request.httpBodyStream { f.open(); var d = Data(); var b = [UInt8](repeating: 0, count: 4096); while f.hasBytesAvailable { let n = f.read(&b, maxLength: 4096); if n <= 0 { break }; d.append(b, count: n) }; datosCuerpo = d }
+        let cuerpo = datosCuerpo.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+        Self.vistas.append((request.httpMethod ?? "GET", u.path + (u.query.map { "?" + $0 } ?? ""), cuerpo))
+        var cab = ["Content-Type": "application/json"]; var json: Any = [String: Any]()
+        if u.path == "/v1/sync/empujar" { json = ["aceptados": (cuerpo?["docs"] as? [[String: Any]])?.compactMap { $0["id"] } ?? [], "ignorados": [], "cursor": 5] }
+        else if u.path == "/v1/sync/jalar" { json = ["docs": [["tipo": "cliente", "id": "00000000-0000-0000-0000-0000000000AA", "datos": ["x": 1], "borrado": false, "modificado": "2026-12-08T10:00:00.123Z", "ambito": "org", "version": 5, "de": "00000000-0000-0000-0000-0000000000BB"]], "cursor": 5, "hayMas": false] }
+        else if u.path.hasSuffix("/magic-link/verify") { cab["set-auth-token"] = "tok-123" }
+        let r = HTTPURLResponse(url: u, statusCode: 200, httpVersion: nil, headerFields: cab)!
+        client?.urlProtocol(self, didReceive: r, cacheStoragePolicy: .notAllowed); client?.urlProtocol(self, didLoad: (try? JSONSerialization.data(withJSONObject: json)) ?? Data()); client?.urlProtocolDidFinishLoading(self)
+    }
+    override func stopLoading() {}
+}
+let cfgFalsa = URLSessionConfiguration.ephemeral; cfgFalsa.protocolClasses = [Falso.self]
+let sesionFalsa = URLSession(configuration: cfgFalsa)
+let cli = ClienteServidor(base: URL(string: "https://empresa.test")!, token: "abc", sesion: sesionFalsa)
+let semaforo = DispatchSemaphore(value: 0)
+nonisolated(unsafe) var resultadoSync: (Int, Int, Int, Int, String)?
+Task.detached {
+    let doc = DocSync(tipo: "tarea", id: UUID(), datos: Data("{\"titulo\":\"x\"}".utf8), borrado: false, modificado: Date(timeIntervalSince1970: 1_800_000_000))
+    let e = try? await cli.empujar([doc]); let j = try? await cli.jalar(desde: 0)
+    let t = try? await ClienteServidor.entrar(base: URL(string: "https://empresa.test")!, enlace: "https://empresa.test/api/auth/magic-link/verify?token=zzz&callbackURL=/", sesion: sesionFalsa)
+    resultadoSync = (e?.aceptados ?? -1, e?.ignorados ?? -1, j?.docs.count ?? -1, j?.cursor ?? -1, t ?? "")
+    semaforo.signal()
+}
+semaforo.wait()
+comprobar("el cliente sube un documento y el servidor lo acepta", resultadoSync?.0 == 1 && resultadoSync?.1 == 0 && Falso.vistas.contains { $0.0 == "POST" && $0.1 == "/v1/sync/empujar" && (($0.2?["docs"] as? [[String: Any]])?.first?["ambito"] as? String) == "persona" })
+comprobar("el cliente baja lo nuevo con fecha con milisegundos", resultadoSync?.2 == 1 && resultadoSync?.3 == 5)
+comprobar("el enlace de acceso se canjea por un token", resultadoSync?.4 == "tok-123")
 
 print(fallos == 0 ? "TODO PASA (\(total) comprobaciones)" : "\(fallos) FALLOS de \(total)"); exit(fallos == 0 ? 0 : 1)

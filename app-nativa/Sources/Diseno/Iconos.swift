@@ -17,7 +17,7 @@ public struct Icono: View {
         "tareas": "checkmark.circle", "calendario": "calendar", "archivos": "folder", "kanban": "rectangle.split.3x1",
         "reloj": "clock", "mensajes": "bubble.left.and.bubble.right", "mas-opciones": "ellipsis", "biblioteca": "book",
         "ajustes": "slider.horizontal.3", "chat": "bubble.left", "check": "checkmark", "buscar": "magnifyingglass", "mas": "plus",
-        "campana": "bell", "musica": "music.note", "chevron-der": "chevron.right", "chevron-abajo": "chevron.down",
+        "campana": "bell", "musica": "music.note", "chevron-der": "chevron.right", "chevron-izq": "chevron.left", "basura": "trash", "dinero": "dollarsign.circle", "factura": "doc.plaintext", "equipo": "person.3", "chevron-abajo": "chevron.down",
         "barra-lateral": "sidebar.left", "lapiz": "pencil", "play": "play", "web": "globe", "destello": "sparkle",
         "estrella": "star", "documento": "doc.text", "compartir": "square.and.arrow.up", "pausa": "pause", "clip": "paperclip",
         "microfono": "mic", "artefactos": "cube.transparent", "programadas": "clock.arrow.circlepath", "fijado": "pin", "cerrar": "xmark", "menos": "minus", "arrastrar": "line.3.horizontal",

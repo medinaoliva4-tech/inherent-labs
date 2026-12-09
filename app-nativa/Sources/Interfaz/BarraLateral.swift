@@ -123,6 +123,7 @@ struct ConversacionesBarra: View {
             FilaBarra(icono: "biblioteca", etiqueta: "Biblioteca", activa: c.pagina == "biblioteca") { c.ver("biblioteca") }
             FilaBarra(icono: "programadas", etiqueta: "Programadas", activa: c.pagina == "programadas") { c.ver("programadas") }
             FilaBarra(icono: "artefactos", etiqueta: "Artefactos", activa: c.pagina == "artefactos") { c.ver("artefactos") }
+            FilaBarra(icono: "programadas", etiqueta: "Conexiones", activa: c.pagina == "conexiones") { c.ver("conexiones") }
             if !fijadas.isEmpty {
                 Color.clear.frame(height: 14)
                 SeccionPlegable("Fijados", abierta: $fijadosAbierto)

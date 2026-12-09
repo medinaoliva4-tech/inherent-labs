@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Motor local del Chat Interface: Claude Agent SDK por stdio JSON, historial SQLite, pasarela de modelos",
   "scripts": {
-    "pruebas": "node pruebas/servidor.mjs && node pruebas/decidir.mjs && node pruebas/computador.mjs && node pruebas/proveedores.mjs",
+    "pruebas": "node pruebas/servidor.mjs && node pruebas/decidir.mjs && node pruebas/computador.mjs && node pruebas/proveedores.mjs && node pruebas/empleados.mjs",
     "pruebas:reales": "node pruebas/e2e.mjs"
   },
   "engines": {

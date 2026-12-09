@@ -4,7 +4,7 @@ import Foundation
 public enum ReglasMotor {
     /// Comandos del motor que la web puede pedir. «configurar» (lleva llaves) solo lo manda la app.
     public static let desdeWeb: Set<String> = [
-        "hola", "proveedores.vista", "proveedor.probar", "mcp.probar", "modelos.medir", "capacidad.vista",
+        "hola", "directorio.skills", "directorio.skillTexto", "directorio.mcp", "skills.lista", "skills.guardar", "mcp.iniciarSesion", "proveedores.vista", "proveedor.probar", "mcp.probar", "modelos.medir", "capacidad.vista",
         "proyecto.arbol", "proyecto.leer", "proyecto.agentes",
         "sesion.crear", "sesion.abrir", "sesion.lista", "sesion.enviar", "sesion.rehacer", "sesion.ajustar", "sesion.cancelar", "sesion.responder", "sesion.borrar",
         "cambios.lista", "cambios.revertir", "cambios.aceptar", "terminal.cancelar",

@@ -10,7 +10,7 @@ import './movil.css'
 
 type Chat = { id: string; titulo: string; actualizada: number }
 type Cuenta = { conectado: boolean; plan?: string | null; correo?: string | null; enlace?: string; error?: string | null }
-const PAGINAS = [['biblioteca', 'Biblioteca', IC.libro], ['proyectos', 'Proyectos', IC.carpeta], ['programadas', 'Programadas', IC.lista], ['artefactos', 'Artefactos', IC.doc]] as const
+const PAGINAS = [['biblioteca', 'Biblioteca', IC.libro], ['proyectos', 'Proyectos', IC.carpeta], ['programadas', 'Programadas', IC.lista], ['artefactos', 'Artefactos', IC.doc], ['conexiones', 'Conexiones', IC.lista]] as const
 
 export function Movil({ children }: { children: React.ReactNode }) {
   const [cajon, setCajon] = useState(false)

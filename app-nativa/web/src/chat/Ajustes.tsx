@@ -197,7 +197,7 @@ function Modelos() {
   )
 }
 
-function Conexiones() {
+export function Conexiones() {
   const { config } = useChat()
   const [nuevo, setNuevo] = useState<ServidorMcp>({ nombre: '', tipo: 'stdio', comando: '', args: [], url: '', activo: true })
   const [pruebas, setPruebas] = useState<Record<string, any>>({})
@@ -227,6 +227,7 @@ function Conexiones() {
                 <label className="interruptor"><input type="checkbox" checked={s.activo} onChange={(e) => actualizar(s.nombre, { activo: e.target.checked })} /><span /></label>
               </div>
               {s.error && <div className="resultado mal">{s.error}</div>}
+              {s.tipo === 'http' && (s.estado === 'error' || !s.estado) && /401|unauthor|sesi|auth/i.test(s.error || '') && <div className="proveedor-fila"><button className="boton principal chico" onClick={() => motor('mcp.iniciarSesion', { nombre: s.nombre, url: s.url }).catch((e) => actualizar(s.nombre, { error: String(e.message) }))}>Iniciar sesión en {s.nombre}</button><small>Se abre tu navegador; vuelve aquí al terminar.</small></div>}
               <div className="proveedor-fila">
                 <button className="boton principal chico" disabled={r?.probando} onClick={() => probar(s)}>{r?.probando ? 'Probando…' : 'Probar y ver herramientas'}</button>
                 <input className="campo chico mono" placeholder="+ secreto (GITHUB_TOKEN, Authorization…)" onKeyDown={(e) => { const v = (e.target as HTMLInputElement).value.trim(); if (e.key === 'Enter' && /^[A-Za-z0-9_-]+$/.test(v)) { (e.target as HTMLInputElement).value = ''; actualizar(s.nombre, { secretos: [...new Set([...(s.secretos || []), v])] }); enviar({ tipo: 'llave.pedir', cuenta: `mcp:${s.nombre}:${v}`, titulo: `${v} para ${s.nombre}`, detalle: 'Se guarda en el Llavero y se pasa solo a este servidor (variable de entorno en stdio, cabecera en http).' }) } }} />

@@ -37,6 +37,15 @@ public struct CascaronMovil: View {
             }
             capas
         }
+        .sheet(isPresented: Binding(get: { e.tareaAbierta != nil || e.eventoEditado != nil }, set: { if !$0 { e.cerrarFicha() } })) {
+            Group {
+                if let id = e.tareaAbierta { FichaTarea(id: id).id(id) } else if let id = e.eventoEditado { FichaEvento(id: id).id(id) }
+            }
+            .environment(e).environment(\.esTelefono, true)
+            .presentationDetents([.large, .medium])
+            .presentationBackground(Tono.superficie)
+            .preferredColorScheme(.dark)
+        }
         .environment(\.esTelefono, true)
         .environment(e.chat)
         .preferredColorScheme(.dark)
@@ -54,7 +63,7 @@ public struct CascaronMovil: View {
             BotonRedondo("barra-lateral", tam: 44) { withAnimation(Movimiento.menu) { menu = true } }
                 .accessibilityLabel("Menú")
             Spacer(minLength: 0)
-            if e.cuenta == .real { RelojPropio() } else { RelojTiempo() }
+            RelojPropio()
             Spacer(minLength: 0)
             BotonRedondo("buscar", tam: 44) { e.paletaAbierta = true }.accessibilityLabel("Buscar")
             ZStack(alignment: .topTrailing) {
@@ -70,6 +79,8 @@ public struct CascaronMovil: View {
             VistaServidor(vista: "chat") { withAnimation(Movimiento.menu) { menu = true } }
         } else if e.pagina == .biblioteca {
             VistaServidor(vista: "biblioteca-os") { withAnimation(Movimiento.menu) { menu = true } }
+        } else if e.pagina == .mensajes {
+            PaginaMensajes().padding(.bottom, 84)
         } else if e.pagina == .ajustes {
             ScrollView { AjustesTelefono().padding(.horizontal, 16).padding(.bottom, 40) }
         } else {
@@ -77,9 +88,20 @@ public struct CascaronMovil: View {
                 Group {
                     switch e.pagina {
                     case .overview: Overview()
-                    case .tareas where e.cuenta == .real: PaginaTareas()
+                    case .tareas: PaginaTareas()
+                    case .kanban: PaginaKanban()
+                    case .proyectos: PaginaProyectos()
+                    case .calendario: PaginaCalendario()
+                    case .timeTracker: PaginaTiempo()
                     case .productos: PaginaProductos()
                     case .departamentos: PaginaDepartamentos()
+                    case .mensajes: PaginaMensajes()
+                    case .agentes: PaginaAgentes()
+                    case .clientes: PaginaClientes()
+                    case .finanzas: PaginaFinanzas()
+                    case .ventas: PaginaVentas()
+                    case .team: PaginaTeam()
+                    case .overviewEmpresa, .reportes: PaginaDireccion()
                     case .app(let a): PaginaApp(app: a)
                     default: Marcador(pagina: e.pagina)
                     }

@@ -39,10 +39,13 @@ struct VistaWidgetReal: View {
         case .tareas where e.datos.tareas.isEmpty:
             vacio("Tareas", .tareas, "Sin tareas", "Lo que anotes se guarda en tu cuenta.", "Crear tarea") { e.nuevaTarea() }
         case .tareas: WidgetTareas()
+        case .lineaDelDia where !e.eventos.isEmpty: WidgetCalendario()
         case .lineaDelDia:
             vacio("Calendario", .planificador, "Nada agendado", "Empieza anotando lo que harás hoy.", "Crear tarea") { e.nuevaTarea() }
+        case .ventas where !e.empresa.facturas.isEmpty: WidgetVentas()
         case .ventas:
             vacio("Ventas", .ventas, "Aún no hay ventas", "Conecta un modelo y pídele que te ayude a registrarlas.", telefono ? "Abrir Chat" : "Conectar un modelo") { if telefono { e.cambiar(workspace: .chat) } else { e.irAjustes("modelos") } }
+        case .proyectos where !e.proyectos.isEmpty: WidgetProyectos()
         case .proyectos where c.config.proyectos.isEmpty:
             vacio("Proyectos", .proyectos, "Sin proyectos", "Un proyecto es una carpeta de tu Mac.", telefono ? "Abrir Proyectos" : "Agregar carpeta") { if telefono { e.ir(a: .proyectos) } else { c.elegirCarpeta() } }
         case .proyectos:
@@ -51,8 +54,10 @@ struct VistaWidgetReal: View {
             vacio("Archivos", .archivos, c.proyecto == nil ? "Sin archivos" : "Sin documentos", c.proyecto == nil ? "Agrega una carpeta de proyecto: aquí verás sus documentos." : "Aquí aparecen los .md y .txt de tus carpetas de proyecto.", telefono ? "Abrir Biblioteca" : "Agregar carpeta") { if telefono { e.ir(a: .biblioteca) } else { c.elegirCarpeta() } }
         case .archivos:
             WidgetArchivos(documentos: e.documentos)
+        case .mensajes where !e.empresa.hilos.isEmpty: WidgetMensajes()
         case .mensajes:
             vacio("Mensajes", .mensajes, "Sin mensajes", "Las conversaciones del equipo aparecerán aquí.", "Abrir Mensajes") { e.ir(a: .mensajes) }
+        case .agentes where e.empresa.agentes.contains(where: { $0.estado == .trabajando || $0.estado == .espera }): WidgetAgente()
         case .agentes:
             vacio("Agentes", .agentes, "Ningún agente trabajando", "Conecta un modelo para ponerlos a trabajar.", "Conectar un modelo") { e.irAjustes("modelos") }
         case .biblioteca:
@@ -91,26 +96,6 @@ struct VistaWidgetReal: View {
             return (u.lastPathComponent, v.contentModificationDate ?? .distantPast)
         }
         .sorted { $0.1 > $1.1 }.prefix(3).map(\.0)
-    }
-}
-
-/// Mis tareas en la cuenta real: todo lo que se ha creado.
-struct PaginaTareas: View {
-    @Environment(EstadoApp.self) private var e
-    @Environment(\.esTelefono) private var telefono
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack { Text("Tareas").texto(.pantalla); Spacer(); Boton("Crear tarea", icono: "mas", estilo: .principal) { e.nuevaTarea() }.fixedSize() }
-                .padding(.top, telefono ? 8 : 98)
-            TarjetaWidget {
-                VStack(alignment: .leading, spacing: 0) {
-                    ForEach(e.datos.tareas) { t in FilaTarea(t: t).frame(height: 41) }
-                    if e.datos.tareas.isEmpty { Text("Aún no tienes tareas. Crea la primera y quedará guardada.").texto(.fila, Tono.texto2).frame(height: 41) }
-                }
-                .padding(16)
-            }
-            .fixedSize(horizontal: false, vertical: true).frame(maxWidth: 720)
-        }
     }
 }
 

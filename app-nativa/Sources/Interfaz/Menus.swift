@@ -44,6 +44,7 @@ private struct OpcionWorkspace: View {
 /// Menú de la cuenta (R11 450:38576): persona, workspaces asignados con ✓, ajustes y sesión.
 struct MenuCuenta: View {
     @Environment(EstadoApp.self) private var e
+    @State private var mostrarServidor = false
     var body: some View {
         let p = e.persona
         let espacios = Reglas.espaciosVisibles(p, org: e.org)
@@ -55,6 +56,7 @@ struct MenuCuenta: View {
             }
             .frame(width: 360)
         }
+        .sheet(isPresented: $mostrarServidor) { HojaServidor() }
     }
 
     private func cuerpo(_ p: Persona, _ espacios: [EspacioDeTrabajo]) -> some View {
@@ -92,6 +94,7 @@ struct MenuCuenta: View {
 
                 Rectangle().fill(Tono.separador).frame(height: 1).padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 4)
                 VStack(spacing: 0) {
+                    FilaMenu("Servidor de la empresa", detalle: e.sync.conectado ? "Conectado" : "Conectar") { mostrarServidor = true }
                     FilaMenu("Ajustes", detalle: "⌘,") { e.ir(a: .ajustes) }
                     FilaMenu("Atajos de teclado") { e.web.avisar("Atajos", detalle: "⌘K buscar · ⌘1 Lab · ⌘2 Chat · ⌘E editar widgets") ; e.menu = nil }
                     FilaMenu("Idioma", detalle: "Español ›")

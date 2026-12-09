@@ -5,7 +5,8 @@ import path from 'node:path'
 import crypto from 'node:crypto'
 
 /** Próxima vez que toca, estrictamente después de `desde`. cadencia: diaria | habiles | semanal | una. */
-export function proxima({ cadencia, hora = '08:00', dia = 1, fecha }, desde = new Date()) {
+export function proxima({ cadencia, hora = '08:00', dia = 1, fecha, minutos }, desde = new Date()) {
+  if (cadencia === 'cada') return desde.getTime() + Math.max(60, Number(minutos || 60)) * 60000
   const [h, m] = String(hora).split(':').map(Number)
   if (cadencia === 'una') {
     const d = new Date(`${fecha}T${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00`)
@@ -35,8 +36,9 @@ export class Programadas {
   guardar(t) {
     const nombre = String(t.nombre || '').trim().slice(0, 80), instruccion = String(t.instruccion || '').trim().slice(0, 8000)
     if (!nombre || !instruccion) throw new Error('Ponle nombre y qué debe hacer')
-    if (!['diaria', 'habiles', 'semanal', 'una'].includes(t.cadencia) || !/^\d{2}:\d{2}$/.test(t.hora || '')) throw new Error('Elige cuándo')
+    if (!['diaria', 'habiles', 'semanal', 'una', 'cada'].includes(t.cadencia) || !/^\d{2}:\d{2}$/.test(t.hora || '')) throw new Error('Elige cuándo')
     const limpio = { id: t.id || crypto.randomUUID(), nombre, instruccion, cadencia: t.cadencia, hora: t.hora, dia: Number(t.dia ?? 1), fecha: t.fecha || null,
+      minutos: t.cadencia === 'cada' ? Math.max(60, Number(t.minutos || 60)) : null, empleado: t.empleado || null, creadaPor: t.creadaPor || 'persona',
       cliente: t.cliente || null, activa: t.activa !== false }
     const i = this.lista.findIndex((x) => x.id === limpio.id)
     const completo = { corridas: [], ...(i >= 0 ? this.lista[i] : {}), ...limpio, siguiente: limpio.activa ? proxima(limpio) : null }

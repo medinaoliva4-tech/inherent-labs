@@ -10,6 +10,7 @@ import { BibliotecaOS } from './BibliotecaOS'
 import { ir, useNav } from './nav'
 import { Biblioteca } from './Biblioteca'
 import { Artefactos, Programadas, Proyecto, Proyectos } from './Paginas'
+import { ConexionesPagina } from './Conexiones'
 import { Voz } from './Voz'
 import { AnimatePresence } from 'motion/react'
 import { escuchar, instalarPuente } from './puente'
@@ -85,6 +86,7 @@ function App() {
           : pagina === 'proyectos' ? <Proyectos />
             : pagina === 'proyecto' ? <Proyecto key={foco.cliente} />
               : pagina === 'programadas' ? <Programadas />
+                : pagina === 'conexiones' ? <ConexionesPagina />
                 : <Artefactos />}
       {pagina !== 'chat' && <AnimatePresence>{previa && <div className="previa-suelta"><Previa /></div>}</AnimatePresence>}
       <Voz />
