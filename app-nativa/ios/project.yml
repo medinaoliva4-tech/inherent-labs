@@ -8,7 +8,7 @@ packages:
   Compartido:
     path: ..
 targets:
-  InherentLabs:
+  InherentLabsiPhone:
     type: application
     platform: iOS
     sources: [App]
@@ -17,6 +17,7 @@ targets:
         product: Interfaz
     settings:
       base:
+        PRODUCT_NAME: InherentLabs
         PRODUCT_BUNDLE_IDENTIFIER: com.inherent.labs
         TARGETED_DEVICE_FAMILY: "1"
         SWIFT_VERSION: "5.0"

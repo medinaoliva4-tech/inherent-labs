@@ -25,7 +25,7 @@ jobs:
       - name: Compilar para el simulador
         run: |
           set -o pipefail
-          xcodebuild -project InherentLabs.xcodeproj -scheme InherentLabs -sdk iphonesimulator \
+          xcodebuild -project InherentLabs.xcodeproj -scheme InherentLabsiPhone -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO ARCHS=arm64 build \
             | tee build.log | grep -E "error:|BUILD" || { grep -E "error|fatal" build.log | head -40; exit 1; }
       - name: Capturas en el simulador
@@ -47,7 +47,7 @@ jobs:
       - name: Compilar para el iPhone
         run: |
           set -o pipefail
-          xcodebuild -project InherentLabs.xcodeproj -scheme InherentLabs -sdk iphoneos -configuration Release \
+          xcodebuild -project InherentLabs.xcodeproj -scheme InherentLabsiPhone -sdk iphoneos -configuration Release \
             -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build \
             | tee device.log | grep -E "error:|BUILD" || { grep -E "error|fatal" device.log | head -40; exit 1; }
           mkdir -p Payload && cp -R build/Build/Products/Release-iphoneos/InherentLabs.app Payload/
