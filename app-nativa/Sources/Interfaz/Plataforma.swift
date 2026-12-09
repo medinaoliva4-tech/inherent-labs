@@ -26,6 +26,7 @@ struct VistaWeb: NSViewRepresentable {
 }
 
 enum Plataforma {
+    static func copiar(_ t: String) { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(t, forType: .string) }
     static func transparente(_ w: WKWebView) {
         w.setValue(false, forKey: "drawsBackground")
         w.underPageBackgroundColor = .clear
@@ -136,6 +137,7 @@ struct VistaWeb: UIViewRepresentable {
 }
 
 enum Plataforma {
+    static func copiar(_ t: String) { UIPasteboard.general.string = t }
     static func transparente(_ w: WKWebView) {
         w.isOpaque = false; w.backgroundColor = .clear; w.scrollView.backgroundColor = .clear
         w.scrollView.isScrollEnabled = false

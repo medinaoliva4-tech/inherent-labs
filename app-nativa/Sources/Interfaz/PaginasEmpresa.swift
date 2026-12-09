@@ -148,7 +148,7 @@ struct FilaFactura: View {
             Text("\(e.cliente(f.cliente)?.nombre ?? "Sin cliente") · vence \(PaginaMensajes.hora(f.vence))").texto(.pequeno, Tono.texto3).lineLimit(1)
         }
         let cobrar = HStack(spacing: 6) {
-            if f.estado == .enviada, let u = f.enlace { Boton("Copiar link", estilo: .secundario) { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(u, forType: .string); e.web.avisar("Link copiado", detalle: f.numero) }.fixedSize() }
+            if f.estado == .enviada, let u = f.enlace { Boton("Copiar link", estilo: .secundario) { Plataforma.copiar(u); e.web.avisar("Link copiado", detalle: f.numero) }.fixedSize() }
             if f.estado == .enviada { Boton("Cobrada", icono: "check", estilo: .secundario) { e.marcarPagada(f.id) }.fixedSize() }
         }
         let cifras = HStack(spacing: 8) { Text(dinero(f.monto)).texto(.filaFuerte).monospacedDigit(); Chip(est, est == "Pagada" ? .azul : (est == "Vencida" || est == "Incobrable" ? .rojo : .naranja)).fixedSize() }
