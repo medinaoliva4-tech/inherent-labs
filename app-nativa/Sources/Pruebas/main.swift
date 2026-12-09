@@ -384,4 +384,76 @@ comprobar("el cliente sube un documento y el servidor lo acepta", resultadoSync?
 comprobar("el cliente baja lo nuevo con fecha con milisegundos", resultadoSync?.2 == 1 && resultadoSync?.3 == 5)
 comprobar("el enlace de acceso se canjea por un token", resultadoSync?.4 == "tok-123")
 
+// MARK: Actualización de la web (firma, hashes, retroceso)
+import CryptoKit
+nonisolated(unsafe) var resAct: [String] = []
+let semAct = DispatchSemaphore(value: 0)
+Task.detached {
+    let llave = Curve25519.Signing.PrivateKey(); let publica = llave.publicKey.rawRepresentation
+    let otra = Curve25519.Signing.PrivateKey()
+    let idx = Data("<html>v2</html>".utf8), js = Data("console.log(2)".utf8)
+    func paquete(version: Int, puente: Int = 1, archivos: [String: Data], hashMalo: String? = nil, firmaCon: Curve25519.Signing.PrivateKey? = nil) -> [String: Data] {
+        var todos = archivos; todos["version.json"] = Data("{\"version\":\(version),\"puente\":\(puente)}".utf8)
+        var h: [String: String] = [:]; for (r, d) in todos { h[r] = ActualizacionWeb.hex(d) }
+        if let hashMalo, let k = h.keys.sorted().first { h[k] = hashMalo }
+        let m = try! JSONEncoder().encode(ManifiestoWeb(version: version, puente: puente, archivos: h))
+        var out = todos; out["manifiesto.json"] = m; out["manifiesto.firma"] = try! (firmaCon ?? llave).signature(for: m)
+        return out
+    }
+    func baja(_ p: [String: Data]) -> @Sendable (URL) async throws -> Data { { u in
+        guard let d = p[String(u.path.dropFirst())] else { throw URLError(.fileDoesNotExist) }; return d } }
+    func almacen() -> AlmacenWeb { AlmacenWeb(raiz: FileManager.default.temporaryDirectory.appendingPathComponent("act-\(UUID().uuidString)")) }
+    let base = URL(string: "https://web.test")!
+
+    let a1 = almacen()
+    let r1 = await a1.buscar(base: base, clave: publica, versionIncluida: 100, descargar: baja(paquete(version: 200, archivos: ["index.html": idx, "assets/app.js": js])))
+    resAct.append("1:" + (r1 == .descargada(200) && a1.vigente()?.version == 200 && (try? Data(contentsOf: a1.vigente()!.url.appendingPathComponent("assets/app.js"))) == js ? "ok" : "\(r1)"))
+    let r2 = await a1.buscar(base: base, clave: publica, versionIncluida: 100, descargar: baja(paquete(version: 200, archivos: ["index.html": idx])))
+    resAct.append("2:" + (r2 == .alDia ? "ok" : "\(r2)"))
+    let a3 = almacen()
+    let r3 = await a3.buscar(base: base, clave: publica, versionIncluida: 100, descargar: baja(paquete(version: 300, archivos: ["index.html": idx], firmaCon: otra)))
+    resAct.append("3:" + ({ if case .rechazada = r3, a3.vigente() == nil { return "ok" }; return "\(r3)" }()))
+    let a4 = almacen()
+    let r4 = await a4.buscar(base: base, clave: publica, versionIncluida: 100, descargar: baja(paquete(version: 300, archivos: ["index.html": idx], hashMalo: String(repeating: "0", count: 64))))
+    resAct.append("4:" + ({ if case .rechazada = r4, a4.vigente() == nil { return "ok" }; return "\(r4)" }()))
+    let a5 = almacen()
+    let r5 = await a5.buscar(base: base, clave: publica, versionIncluida: 500, descargar: baja(paquete(version: 400, archivos: ["index.html": idx])))
+    resAct.append("5:" + (r5 == .alDia && a5.vigente() == nil ? "ok" : "\(r5)"))
+    let a6 = almacen()
+    let r6 = await a6.buscar(base: base, clave: publica, versionIncluida: 1, descargar: baja(paquete(version: 600, puente: 2, archivos: ["index.html": idx])))
+    resAct.append("6:" + ({ if case .rechazada = r6 { return "ok" }; return "\(r6)" }()))
+    let a7 = almacen()
+    let r7 = await a7.buscar(base: base, clave: publica, versionIncluida: 1, descargar: baja(paquete(version: 700, archivos: ["../fuera.html": idx])))
+    resAct.append("7:" + ({ if case .rechazada = r7 { return "ok" }; return "\(r7)" }()))
+    let r8 = await almacen().buscar(base: URL(string: "http://web.test")!, clave: publica, versionIncluida: 1, descargar: baja(paquete(version: 800, archivos: ["index.html": idx])))
+    resAct.append("8:" + ({ if case .rechazada = r8 { return "ok" }; return "\(r8)" }()))
+    // Retroceso: una versión que no confirma en 2 arranques se descarta y vuelve la anterior.
+    let a9 = almacen()
+    _ = await a9.buscar(base: base, clave: publica, versionIncluida: 1, descargar: baja(paquete(version: 10, archivos: ["index.html": idx])))
+    a9.alArrancar(); a9.confirmar()
+    _ = await a9.buscar(base: base, clave: publica, versionIncluida: 1, descargar: baja(paquete(version: 11, archivos: ["index.html": idx])))
+    a9.alArrancar(); a9.alArrancar(); a9.alArrancar()
+    let r9b = await a9.buscar(base: base, clave: publica, versionIncluida: 1, descargar: baja(paquete(version: 11, archivos: ["index.html": idx])))
+    resAct.append("9:" + (a9.vigente()?.version == 10 && a9.estado().malas == [11] && { if case .rechazada = r9b { return true }; return false }() ? "ok" : "\(String(describing: a9.vigente()?.version)) \(a9.estado()) \(r9b)"))
+    semAct.signal()
+}
+semAct.wait()
+let nombresAct = ["una versión firmada y íntegra se instala", "la misma versión no se baja otra vez", "una firma ajena se rechaza", "un archivo alterado se rechaza y no instala nada", "no se acepta una versión más vieja que la incluida", "una versión que pide un puente más nuevo se ignora", "una ruta que sale de la carpeta se rechaza", "sin https no se busca", "una versión que no abre se descarta y vuelve la anterior"]
+for (i, nombre) in nombresAct.enumerated() { comprobar(nombre, resAct.contains("\(i + 1):ok")) }
+
+// Prueba contra el hosting real (solo con --en-vivo): baja lo publicado y lo verifica con la llave pública de la app.
+if CommandLine.arguments.contains("--en-vivo") {
+    let semVivo = DispatchSemaphore(value: 0)
+    nonisolated(unsafe) var vivo: (AlmacenWeb.Resultado, Int?, Int)?
+    Task.detached {
+        let al = AlmacenWeb(raiz: FileManager.default.temporaryDirectory.appendingPathComponent("vivo-\(UUID().uuidString)"))
+        let r = await al.buscar(base: URL(string: ActualizacionWeb.base)!, clave: Data(base64Encoded: ActualizacionWeb.clavePublica)!, versionIncluida: 1) { u in
+            let (d, resp) = try await URLSession.shared.data(from: u); guard (resp as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }; return d }
+        let n = al.vigente().map { (try? FileManager.default.contentsOfDirectory(atPath: $0.url.path).count) ?? 0 } ?? 0
+        vivo = (r, al.vigente()?.version, n); semVivo.signal()
+    }
+    semVivo.wait()
+    print("en vivo:", String(describing: vivo))
+    if case .descargada = vivo?.0 {} else { fallos += 1 }
+}
 print(fallos == 0 ? "TODO PASA (\(total) comprobaciones)" : "\(fallos) FALLOS de \(total)"); exit(fallos == 0 ? 0 : 1)

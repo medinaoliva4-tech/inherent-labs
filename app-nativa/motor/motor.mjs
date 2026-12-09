@@ -24,6 +24,7 @@ import { leer as leerBib } from './lib/biblioteca.mjs'
 import { Programadas } from './lib/programadas.mjs'
 import { iniciarSesionMcp } from './lib/oauth.mjs'
 import { buscarSkills, traerSkill, buscarMcp } from './lib/directorio.mjs'
+import { Avisos } from './lib/ntfy.mjs'
 import { Empleados, listarSkills, guardarSkill, rutaSkill } from './lib/empleados.mjs'
 import { estadoClaude, estadoChatGPT } from './lib/cuentas.mjs'
 
@@ -68,7 +69,13 @@ function modeloParaEmpleado() {
 const LATIDO = 'Es tu revisión periódica. Lee el estado de la empresa y tu memoria, decide qué toca hacer según tu misión y hazlo sin esperar a que te lo pidan. Si conviene, prográmate una rutina. Si no hay nada útil, responde «Sin novedades» y no hagas nada más.'
 const empleados = new Empleados(carpeta)
 motor.empleados = empleados
-motor.escribirEvento = escribir
+const avisos = new Avisos(carpeta)
+motor.avisos = avisos
+// Todo lo que un empleado escribe a la app pasa por aquí; un «avisar» además sale al celular por ntfy (si está activo).
+motor.escribirEvento = (o) => {
+  escribir(o)
+  if (o?.tipo === 'evento' && o.e?.tipo === 'empleado.avisar') avisos.enviar({ nombre: o.e.nombre, texto: o.e.texto, urgente: !!o.e.urgente }).catch(() => {})
+}
 const programadas = new Programadas(carpeta, async (t, alCrear) => {
   const def = t.empleado ? empleados.obtener(t.empleado) : null
   if (t.empleado && (!def || def.pausado)) return
@@ -231,6 +238,9 @@ const id = crearSesion({ carpeta: c, modelo, esfuerzo, modo, cliente, privado, s
     }
     return { empleado: e, rutinas: programadas.vista().filter((x) => x.empleado === e.id) }
   },
+  'avisos.estado': () => avisos.estado(),
+  'avisos.configurar': (m) => avisos.configurar({ activo: m.activo, detalle: m.detalle, nuevoTema: m.nuevoTema }),
+  'avisos.probar': async () => { const r = await avisos.enviar({ prueba: true }); if (!r.ok) throw new Error('No se pudo enviar: ' + r.motivo); return r },
   'empleado.estado': ({ id }) => ({ empleado: empleados.obtener(id), rutinas: programadas.vista().filter((x) => x.empleado === id) }),
   'empleado.borrar': ({ id }) => { for (const t of programadas.lista.filter((x) => x.empleado === id)) programadas.borrar(t.id); empleados.borrar(id); return { ok: true } },
   'empleado.pausar': ({ id, pausado }) => {

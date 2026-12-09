@@ -137,7 +137,14 @@ private final class Intermediario: NSObject, WKScriptMessageHandler {
 
 /// Sirve `Recursos/web` del paquete bajo `inherent://app/…`. Nada sale a la red.
 final class EsquemaInherent: NSObject, WKURLSchemeHandler {
-    static var raiz: URL? { RecursosApp.paquete.url(forResource: "web", withExtension: nil, subdirectory: "Recursos") }
+    static var incluida: URL? { RecursosApp.paquete.url(forResource: "web", withExtension: nil, subdirectory: "Recursos") }
+    static let almacen = AlmacenWeb.porDefecto()
+    /// Rige la versión descargada y verificada si es más nueva que la incluida en la app; si no, la incluida.
+    static var raiz: URL? {
+        guard let inc = incluida else { return nil }
+        if let d = almacen.vigente(), d.version > ActualizacionWeb.version(de: inc) { return d.url }
+        return inc
+    }
     static let tipos = ["html": "text/html", "js": "text/javascript", "css": "text/css", "svg": "image/svg+xml", "png": "image/png", "jpg": "image/jpeg", "ttf": "font/ttf", "woff2": "font/woff2", "json": "application/json"]
 
     func webView(_ w: WKWebView, start tarea: any WKURLSchemeTask) {
@@ -183,5 +190,36 @@ public struct CapaWeb: View {
             VistaWeb(web: e.web.vista).ignoresSafeArea()
         }
         .animation(Movimiento.menu, value: e.paletaAbierta)
+    }
+}
+
+/// Busca en segundo plano una versión nueva de la web. Rige desde el próximo arranque; nunca interrumpe la sesión.
+public enum BuscadorWeb {
+    private static let sesion: URLSession = {
+        let c = URLSessionConfiguration.ephemeral
+        c.timeoutIntervalForRequest = 15; c.timeoutIntervalForResource = 60
+        c.httpCookieStorage = nil; c.urlCredentialStorage = nil
+        return URLSession(configuration: c)
+    }()
+
+    /// Se llama una vez al abrir la app, antes de cargar la web (retroceso si la versión nueva no abre) y luego busca.
+    nonisolated(unsafe) private static var hecho = false
+    public static func iniciar() {
+        guard !hecho else { return }; hecho = true
+        EsquemaInherent.almacen.alArrancar()
+        // Las capturas de revisión y las pruebas no tocan la red.
+        guard !CommandLine.arguments.contains(where: { $0 == "--captura" || $0 == "--escena" }),
+              let base = URL(string: ActualizacionWeb.base), let clave = Data(base64Encoded: ActualizacionWeb.clavePublica),
+              let incluida = EsquemaInherent.incluida else { return }
+        let version = ActualizacionWeb.version(de: incluida)
+        Task.detached(priority: .background) {
+            let r = await EsquemaInherent.almacen.buscar(base: base, clave: clave, versionIncluida: version) { url in
+                var q = URLRequest(url: url); q.cachePolicy = .reloadIgnoringLocalCacheData
+                let (d, resp) = try await sesion.data(for: q)
+                guard (resp as? HTTPURLResponse)?.statusCode == 200, resp.url?.host == base.host else { throw URLError(.badServerResponse) }
+                return d
+            }
+            print("web remota:", r)
+        }
     }
 }

@@ -38,6 +38,7 @@ public final class SuperficieWeb: NSObject {
               m.frameInfo.isMainFrame, m.frameInfo.request.url?.scheme == ReglasPuente.esquema, ReglasMotor.tiposWeb.contains(tipo) else { return }
         if tipo == "listo" {
             lista = true
+            EsquemaInherent.almacen.confirmar()
             pendientes.forEach { vista.evaluateJavaScript($0) }; pendientes = []
             alEstarLista?()
             return

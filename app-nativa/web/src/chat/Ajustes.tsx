@@ -13,16 +13,17 @@ export function Ajustes({ seccion, setSeccion }: { seccion: string; setSeccion: 
   return (
     <div className="ajustes">
       <div className="ajustes-cabeza">
-        <div className="migas"><span>Ajustes</span><span className="sep">›</span><span>{{ modelos: 'Modelos', ia: 'IA y datos', conexiones: 'Conexiones', permisos: 'Permisos y registro', cuenta: 'Cuenta', apariencia: 'Apariencia' }[seccion]}</span></div>
+        <div className="migas"><span>Ajustes</span><span className="sep">›</span><span>{{ modelos: 'Modelos', ia: 'IA y datos', conexiones: 'Conexiones', avisos: 'Avisos', permisos: 'Permisos y registro', cuenta: 'Cuenta', apariencia: 'Apariencia' }[seccion]}</span></div>
         <h1>Ajustes</h1>
         <div className="segmentado grande" data-zona="pestanas">
-          {[['modelos', 'Modelos'], ['ia', 'IA y datos'], ['conexiones', 'Conexiones'], ['permisos', 'Permisos y registro'], ['apariencia', 'Apariencia'], ['cuenta', 'Cuenta']].map(([id, t]) => <button key={id} className={seccion === id ? 'sel' : ''} onClick={() => setSeccion(id)}>{t}</button>)}
+          {[['modelos', 'Modelos'], ['ia', 'IA y datos'], ['conexiones', 'Conexiones'], ['avisos', 'Avisos'], ['permisos', 'Permisos y registro'], ['apariencia', 'Apariencia'], ['cuenta', 'Cuenta']].map(([id, t]) => <button key={id} className={seccion === id ? 'sel' : ''} onClick={() => setSeccion(id)}>{t}</button>)}
         </div>
       </div>
       <div className="ajustes-cuerpo" data-zona="ajustes">
         {seccion === 'modelos' && <><CuentasPersonales /><Modelos /></>}
         {seccion === 'ia' && <AjustesIA />}
         {seccion === 'conexiones' && <Conexiones />}
+        {seccion === 'avisos' && <AvisosCelular />}
         {seccion === 'permisos' && <Permisos />}
         {seccion === 'cuenta' && <Cuentas />}
         {seccion === 'apariencia' && <Apariencia />}
@@ -194,6 +195,48 @@ function Modelos() {
         </section>
       ))}
     </>
+  )
+}
+
+function AvisosCelular() {
+  const [e, setE] = useState<{ activo: boolean; tema: string; detalle: 'generico' | 'completo'; servidor: string; hoy: number } | null>(null)
+  const [msg, setMsg] = useState('')
+  const cargar = () => motor('avisos.estado').then(setE).catch((x) => setMsg(String(x.message)))
+  useEffect(() => { cargar() }, [])
+  const cambiar = async (p: Record<string, unknown>) => { setMsg(''); try { setE(await motor('avisos.configurar', p)) } catch (x: any) { setMsg(String(x.message)) } }
+  const probar = async () => { setMsg('Enviando…'); try { await motor('avisos.probar'); setMsg('Enviado. Debe llegarte en unos segundos.') } catch (x: any) { setMsg(String(x.message)) } }
+  if (!e) return <section className="seccion-ajustes"><p className="ayuda">{msg || 'Cargando…'}</p></section>
+  return (
+    <section className="seccion-ajustes">
+      <h2>Avisos en el iPhone</h2>
+      <p className="ayuda">Cuando un empleado agéntico te avisa, el aviso también puede llegar a tu teléfono con la app cerrada, por ntfy (gratis). Funciona mientras este Mac esté encendido.</p>
+      <label className="fila-menu" style={{ cursor: 'pointer' }}>
+        <div><div>Mandar avisos al teléfono</div><small>Hasta 40 al día</small></div>
+        <input type="checkbox" checked={e.activo} onChange={(ev) => cambiar({ activo: ev.target.checked })} style={{ marginLeft: 'auto' }} />
+      </label>
+      {e.activo && (
+        <>
+          <h3>Conecta tu teléfono</h3>
+          <ol className="ayuda">
+            <li>Instala <b>ntfy</b> desde la App Store (gratis) y ábrela.</li>
+            <li>Toca <b>+</b> y escribe este tema exactamente (déjalo en el servidor ntfy.sh):</li>
+          </ol>
+          <code className="codigo-tema" style={{ display: 'block', userSelect: 'all', padding: '10px 12px', borderRadius: 10, background: 'rgba(127,127,127,.15)', wordBreak: 'break-all' }}>{e.tema}</code>
+          <p className="ayuda">Este tema es un secreto: quien lo conozca puede leer tus avisos. Si lo compartiste sin querer, cámbialo.</p>
+          <h3>Qué dice el aviso</h3>
+          {([['generico', 'Genérico (recomendado)', 'Solo dice que Sofía tiene un aviso. El detalle lo lees dentro de Inherent labs.'], ['completo', 'Con el texto', 'El texto del aviso pasa por ntfy.sh, un servicio de terceros.']] as const).map(([id, t, d]) => (
+            <button key={id} className={`fila-menu ${e.detalle === id ? 'sel' : ''}`} onClick={() => cambiar({ detalle: id })}>
+              <div><div>{t}</div><small>{d}</small></div>{e.detalle === id && <span style={{ marginLeft: 'auto' }}>✓</span>}
+            </button>
+          ))}
+          <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+            <button className="boton principal chico" onClick={probar}>Enviar prueba</button>
+            <button className="boton contorno chico" onClick={() => cambiar({ nuevoTema: true })}>Cambiar tema</button>
+          </div>
+        </>
+      )}
+      {msg && <p className="ayuda">{msg}</p>}
+    </section>
   )
 }
 

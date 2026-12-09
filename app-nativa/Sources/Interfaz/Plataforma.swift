@@ -150,7 +150,16 @@ enum Plataforma {
     @MainActor static func abrir(archivo: String) {}
     @MainActor static func abrir(enlace: URL) { UIApplication.shared.open(enlace) }
     @MainActor static func copiarYAbrirTerminal(_ comando: String) {}
-    static func notificar(titulo: String, texto: String) {}
+    /// Aviso local (el push remoto exige la cuenta de pago de Apple; los remotos llegan por ntfy).
+    static func notificar(titulo: String, texto: String) {
+        let centro = UNUserNotificationCenter.current()
+        centro.requestAuthorization(options: [.alert, .sound, .badge]) { si, _ in
+            guard si else { return }
+            let c = UNMutableNotificationContent()
+            c.title = titulo; c.body = texto
+            centro.add(UNNotificationRequest(identifier: UUID().uuidString, content: c, trigger: nil))
+        }
+    }
     @MainActor static func guardar(texto: String, nombre: String) {}
     @MainActor static func plantilla(svg url: URL?) -> Image? { guard let url, let i = UIImage(contentsOfFile: url.path) else { return nil }; return Image(uiImage: i.withRenderingMode(.alwaysTemplate)) }
 }

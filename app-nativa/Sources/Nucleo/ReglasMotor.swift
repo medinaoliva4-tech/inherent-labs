@@ -12,7 +12,7 @@ public enum ReglasMotor {
         "sesion.renombrar", "sesion.fijar",
         "biblioteca.arbol", "biblioteca.leer", "biblioteca.guardar", "biblioteca.crear", "biblioteca.renombrar", "biblioteca.mover", "biblioteca.borrar", "biblioteca.buscar",
         "programadas.lista", "programadas.guardar", "programadas.borrar", "programadas.correr",
-        "artefactos.lista", "cuentas.estado",
+        "artefactos.lista", "cuentas.estado", "avisos.estado", "avisos.configurar", "avisos.probar",
     ]
 
     /// Mensajes que la superficie del chat puede mandar a la app.

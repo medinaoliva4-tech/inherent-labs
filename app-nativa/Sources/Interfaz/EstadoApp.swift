@@ -78,6 +78,7 @@ public final class EstadoApp {
     public enum MenuAbierto: Equatable { case workspace, cuenta, notificaciones }
 
     public init(cuenta: Cuenta = .prueba, almacen: Almacen? = nil, chat: EstadoChat? = nil) {
+        BuscadorWeb.iniciar()
         let persona = cuenta.persona
         self.cuenta = cuenta
         self.chat = chat ?? EstadoChat(archivo: nil, cuenta: cuenta)
