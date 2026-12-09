@@ -170,7 +170,7 @@ public final class EstadoChat {
 
     /// Carpetas de contexto: <raíz>/<Cliente>/CONTEXTO.md y <raíz>/<Cliente>/<Proyecto>/CONTEXTO.md.
     var raizContextos: URL {
-        FileManager.default.homeDirectoryForCurrentUser
+        URL(fileURLWithPath: NSHomeDirectory())
             .appendingPathComponent("Documents/Inherent labs\(cuenta == .real ? "" : " (prueba)")", isDirectory: true)
     }
 

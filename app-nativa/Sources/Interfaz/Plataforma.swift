@@ -144,6 +144,7 @@ enum Plataforma {
     @MainActor static func pedirSecreto(titulo: String, detalle: String, listo: @escaping (String?) -> Void) { listo(nil) }
     @MainActor static func pedirTexto(titulo: String, detalle: String, listo: @escaping (String?) -> Void) { listo(nil) }
     @MainActor static func elegirCarpeta(listo: @escaping (String?) -> Void) { listo(nil) }
+    @MainActor static func elegirExportacion(listo: @escaping (String?) -> Void) { listo(nil) }
     @MainActor static func abrir(archivo: String) {}
     @MainActor static func abrir(enlace: URL) { UIApplication.shared.open(enlace) }
     @MainActor static func copiarYAbrirTerminal(_ comando: String) {}
