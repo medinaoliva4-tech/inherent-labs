@@ -1,0 +1,31 @@
+[Unit]
+Description=Inherent labs · chat para el telefono
+After=network-online.target tailscaled.service
+
+[Service]
+User=inherentchat
+Group=inherentchat
+Environment=HOME=/var/lib/inherent-chat
+Environment=INHERENT_DATOS=/var/lib/inherent-chat/datos
+Environment=INHERENT_HOSTS=__HOSTS__
+Environment=PUERTO=4400
+WorkingDirectory=/var/lib/inherent-chat
+ExecStart=/usr/bin/node --no-warnings /opt/inherent-chat/movil/servidor.mjs
+Restart=on-failure
+RestartSec=3
+# El asistente corre aislado: solo escribe en su carpeta, sin privilegios y sin ver otras cuentas.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/inherent-chat
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+CapabilityBoundingSet=
+MemoryMax=3G
+CPUQuota=250%
+
+[Install]
+WantedBy=multi-user.target

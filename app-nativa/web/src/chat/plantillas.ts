@@ -1,0 +1,16 @@
+// Formatos de la Biblioteca original de Inherent y plantillas de tareas programadas.
+export const PLANTILLAS = [
+  { nombre: 'Brief de cliente', para: 'Quién es, qué quiere y cómo habla', texto: `> **En una frase:** qué hace este cliente y por qué nos contrató.\n\n## Negocio\n- Qué vende: \n- A quién: \n- Dónde: \n\n## Marca y tono\n- Cómo habla: \n- Qué nunca decimos: \n\n## Objetivos\n- [ ] Objetivo con número y fecha\n\n## Personas\n| Quién | Rol | Cómo contactar |\n|---|---|---|\n|  |  |  |\n` },
+  { nombre: 'SOP', para: 'Un proceso que se repite', texto: `> **Para qué sirve:** el resultado que deja este proceso, en una frase.\n> **Dueño:** el rol responsable · **Cuándo se usa:** el disparador\n\n## Resultado esperado\nCómo se ve «bien hecho».\n\n## Antes de empezar\n- [ ] Lo que tiene que existir antes\n\n## Pasos\n1. **Paso**: quién · dónde · cuánto tarda\n2. **Paso**: quién · dónde · cuánto tarda\n\n## Checklist de calidad\n- [ ] Revisión antes de entregar\n\n## Errores comunes\n- **Error:** cómo se evita\n` },
+  { nombre: 'Playbook', para: 'La jugada para una situación', texto: `> **Objetivo:** qué se gana si se juega bien.\n\n## La situación\nLas señales de que aplica.\n\n## Paso a paso\n1. **Movimiento**: qué · quién · en cuánto tiempo\n\n## Qué decir\n> «El mensaje literal.»\n\n## Objeciones y respuestas\n| Si dicen… | Respondemos… |\n|---|---|\n|  |  |\n\n## Cómo sabemos que funcionó\n- \n` },
+  { nombre: 'Entrevista', para: 'Preguntas y respuestas de un descubrimiento', texto: `> **Con:**  · **Fecha:** \n\n## El negocio hoy\n- ¿Qué vende más?\n- ¿Qué le quita el sueño?\n\n## El cliente ideal\n- ¿Quién compra y por qué?\n\n## Lo que ya probó\n- \n\n## Acuerdos y siguientes pasos\n- [ ] \n` },
+  { nombre: 'Nota', para: 'En blanco', texto: '' },
+]
+
+export const TAREAS = [
+  { nombre: 'Resumen diario', cadencia: 'habiles', hora: '08:00', texto: 'Resumen para empezar el día', instruccion: 'Revisa la Biblioteca (pendientes, memoria y lo editado hace poco) y dime qué necesita mi atención hoy. Máximo 8 líneas, lo urgente primero.' },
+  { nombre: 'Resumen semanal', cadencia: 'semanal', dia: 5, hora: '16:00', texto: 'Cada viernes, lo que pasó en la semana', instruccion: 'Con lo que hay en la Biblioteca y la memoria, resume la semana: qué avanzó, qué quedó pendiente y qué decidir el lunes. Guárdalo en la Biblioteca como «Resúmenes/Semana (fecha de hoy)».' },
+  { nombre: 'Ideas de contenido', cadencia: 'semanal', dia: 1, hora: '09:00', texto: 'Publicaciones a partir de noticias del sector', instruccion: 'Busca en la web noticias de esta semana del sector del cliente y propón 5 ideas de publicación, cada una con su gancho, formato y fuente. Guárdalas en la Biblioteca.' },
+  { nombre: 'Vigilar competencia', cadencia: 'semanal', dia: 3, hora: '09:00', texto: 'Qué hacen los competidores', instruccion: 'Busca en la web qué publicaron o anunciaron los competidores del cliente en los últimos 7 días. Di qué es relevante, con enlaces, y qué haríamos nosotros.' },
+  { nombre: 'Seguimiento de un tema', cadencia: 'diaria', hora: '09:00', texto: 'Noticias o menciones de una palabra clave', instruccion: 'Busca en la web novedades de las últimas 24 horas sobre: [escribe el tema]. Si no hay nada nuevo, dilo en una línea.' },
+]

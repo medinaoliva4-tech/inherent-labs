@@ -1,0 +1,71 @@
+/* Biblioteca del OS: formato de inherent work con las fuentes y colores de Inherent labs. */
+.bo { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 24px; height: 100vh; padding: 20px 24px 0 8px; overflow: hidden; font-family: var(--fuente); }
+.bo button { font-family: var(--fuente); }
+.bo-arbol { overflow-y: auto; padding: 48px 2px 24px; display: flex; flex-direction: column; gap: 1px; }
+.bo-rama { display: flex; align-items: center; gap: 2px; min-height: 32px; border-radius: 10px; }
+.bo-rama:hover { background: rgba(255,255,255,.04); }
+.bo-rama.sel { background: var(--papel); box-shadow: inset 0 0 0 1px var(--raya); }
+.bo-giro { width: 22px; height: 22px; flex: none; display: grid; place-items: center; color: var(--texto-3); }
+.bo-giro svg { transition: transform .2s; } .bo-giro.abierta svg { transform: rotate(90deg); }
+.bo-rama-nombre { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 7px 8px 7px 0; text-align: left; font-size: 13px; font-weight: 500; color: var(--texto-2); }
+.bo-rama-nombre svg { flex: none; color: var(--texto-3); }
+.bo-rama-nombre span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bo-rama.sel .bo-rama-nombre { color: var(--texto); font-weight: 600; }
+.bo-agregar { margin: 10px 0 14px; padding: 8px 10px; border-radius: 10px; text-align: left; font-size: 12.5px; font-weight: 500; color: var(--texto-3); }
+.bo-agregar:hover { color: var(--texto); background: rgba(255,255,255,.04); }
+.bo-centro { overflow-y: auto; min-width: 0; padding: 0 4px 56px; }
+.bo-migas { display: flex; align-items: center; flex-wrap: wrap; margin: 0 0 14px -9px; min-height: 30px; }
+.bo-migas span { display: inline-flex; align-items: center; color: var(--texto-3); }
+.bo-migas button { padding: 5px 9px; border-radius: 999px; font-size: 13px; font-weight: 500; color: var(--texto-3); }
+.bo-migas button:hover { background: var(--papel); color: var(--texto); }
+.bo-migas button[aria-current] { color: var(--texto); font-weight: 600; }
+.bo-cabeza { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; margin-bottom: 22px; }
+.bo-cabeza .espacio { flex: 1; }
+.bo-cabeza h1 { margin: 0; font-size: 32px; font-weight: 600; letter-spacing: -.02em; line-height: 1.15; }
+.bo-cabeza p { margin: 4px 0 0; font-size: 13.5px; color: var(--texto-3); }
+.bo-boton { height: 34px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--raya-2); font-size: 13px; font-weight: 500; color: var(--texto); }
+.bo-boton:hover { background: var(--papel); }
+.bo-boton.principal { border-color: transparent; background: var(--azul); color: var(--sobre-azul); }
+.bo-boton.principal:hover { filter: brightness(1.08); background: var(--azul); }
+.bo-boton:active, .bo-tarjeta:active { transform: scale(.98); }
+.bo-buscar { display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 20px; margin-bottom: 24px; border-radius: 18px; background: var(--papel); border: 1px solid var(--raya-2); box-shadow: 0 8px 24px rgba(0,0,0,.18); color: var(--texto-3); }
+.bo-buscar:focus-within { border-color: var(--azul); }
+.bo-buscar input { flex: 1; min-width: 0; background: none; border: 0; outline: none; font: 400 17px/1 var(--fuente); color: var(--texto); }
+.bo-buscar span { font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bo-carpetas { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; margin-bottom: 24px; }
+/* La carpeta va suelta, sin cuadro alrededor: ella misma es el botón. */
+.bo-tarjeta { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 6px; border-radius: 18px; text-align: center; cursor: pointer; transition: transform .1s; }
+.bo-arriba { display: flex; justify-content: center; padding-top: 6px; }
+.bo-arriba .bo-mas { position: absolute; top: 4px; right: 4px; }
+.bo-tarjeta b { max-width: 100%; margin-top: 10px; font-size: 15px; font-weight: 600; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bo-tarjeta small { font-size: 12px; color: var(--texto-3); }
+.bo-mas { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 50%; color: var(--texto-3); opacity: 0; }
+.bo-tarjeta:hover .bo-mas, .bo-fila:hover .bo-mas, .bo-mas:focus-visible { opacity: 1; }
+.bo-mas:hover { background: rgba(255,255,255,.08); color: var(--texto); }
+.bo-panel { border-radius: 22px; background: var(--papel); border: 1px solid var(--raya); padding: 6px 18px; }
+.bo-panel h2 { display: flex; gap: 8px; align-items: baseline; margin: 12px 0 4px; font-size: 14px; font-weight: 600; }
+.bo-panel h2 small { font-size: 12px; font-weight: 500; color: var(--texto-3); }
+.bo-fila { display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 10px 2px; border-top: 1px solid var(--raya); cursor: pointer; }
+.bo-fila:hover { background: rgba(255,255,255,.025); }
+.bo-icono { width: 38px; height: 38px; flex: none; display: grid; place-items: center; border-radius: 11px; background: var(--azul-suave); color: var(--azul-texto); }
+.bo-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.bo-texto b { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bo-texto small { font-size: 12px; color: var(--texto-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bo-fecha { flex: none; font-size: 12px; color: var(--texto-3); font-variant-numeric: tabular-nums; }
+.bo-vacio { margin: 0; padding: 16px 0; border-top: 1px solid var(--raya); font-size: 13px; color: var(--texto-3); }
+.bo-plantillas { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 16px; }
+.bo-plantillas button { height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--raya-2); font-size: 12.5px; color: var(--texto-2); }
+.bo-campo { margin-top: 12px; width: 100%; background: var(--papel-2); border: 1px solid var(--azul); border-radius: 8px; padding: 4px 8px; font: 600 14px/1.3 var(--fuente); color: var(--texto); outline: none; }
+.bo-lectura { border-radius: 22px; background: var(--papel-2); border: 1px solid var(--raya); min-height: calc(100vh - 110px); }
+@media (max-width: 760px) { .bo { grid-template-columns: minmax(0, 1fr); } .bo-arbol { display: none; } }
+
+/* La carpeta de Rare UI. */
+.carpeta { position: relative; display: inline-block; flex: none; --carpeta-fondo: var(--azul); --carpeta-tapa: var(--azul-claro); --carpeta-borde: var(--azul-claro); }
+.carpeta-lienzo { position: absolute; left: 0; top: 0; width: 321px; height: 270px; transform-origin: 0 0; perspective: 800px; display: block; }
+.carpeta-fondo { position: absolute; inset: 0; border-radius: 25px; background: var(--carpeta-fondo); box-shadow: inset 0 0 6px 2px rgba(255,255,255,.3); filter: brightness(.82); }
+.carpeta-hojas { position: absolute; left: 79px; top: 28px; display: block; }
+.carpeta-hoja { position: absolute; left: 0; top: 0; }
+.carpeta-tapa { position: absolute; left: 0; top: 30px; width: 321px; height: 241px; transform-origin: bottom center; display: block; }
+.carpeta-vidrio, .carpeta-capa { position: absolute; inset: 0; }
+.carpeta-vidrio { backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.bo-lectura .hoja { max-width: 760px; margin: 0 auto; padding: 18px 40px 48px; }
